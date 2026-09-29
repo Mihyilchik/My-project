@@ -5,6 +5,6 @@ from . import views
 
 
 urlpatterns = [
-    path("", views.home_page_view),
+    path("", views.index, name="index"),
     path('posts/', views.post_list_view),
 ]
