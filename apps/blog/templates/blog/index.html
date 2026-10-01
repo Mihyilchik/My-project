@@ -3,10 +3,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CryBloga</title>
+    <title>Страница магазина  </title>
 </head>
 
 <body>
+    <header>
+        <nav>
+            <a href="{% url 'blog:home_page' %}">Главная</a>
+            <a href="{% url 'blog:post_list' %}">Посты</a>
+        </nav>
+    </header>
+
     <h1>Главная страница</h1>
 
 
