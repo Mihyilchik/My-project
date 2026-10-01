@@ -1,38 +1,27 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Страница постов</title>
-</head>
+{% extends "blog/base.html" %}
 
-<body>
+{% block page_title %}
+    CryBloga | Все посты
+{% endblock page_title %}
 
-    <header>
-        <nav>
-            <a href="{% url 'blog:home_page' %}">Главная</a>
-            <a href="{% url 'blog:post_list' %}">Посты</a>
-        </nav>
-    </header>
-
-    <h1>Все посты</h1>
+{% block page_content %}
+    <h1>Все посты:</h1>
 
     {# Отображение постов #}
-        {% if posts %}
-    {% for post in posts %}
-        <div class="post-container" style="background-color: crimson; color: white; border: 1px solid black; margin-bottom: 10px; padding: 15px;">
-    <h2>
-        Заголовок поста:
-        <a href="{% url 'blog:post_detail' post_id=post.id %}">
-            {{ post.title }}
-        </a>
-    </h2>
-            <p>Текст поста: {{ post.text }}</p>
-            <small>Дата создания поста: {{ post.created_at }}</small>
-        </div>
+    {% if posts %}
+        {% for post in posts %}
+            <div class="post-container" style="background-color: crimson; color: white; border: 1px solid black; margin-bottom: 20px; padding: 15px;">
+                <h2>
+                    Заголовок поста:
+                    <a href="{% url 'blog:post_detail' post_id=post.id %}" style="color: white; text-decoration: underline;">
+                        {{ post.title }}
+                    </a>
+                </h2>
+                <p>Текст поста: {{ post.text }}</p>
+                <small>Дата создания поста: {{ post.created_at }}</small>
+            </div>
         {% endfor %}
     {% else %}
-    <p>Постов ещё нет. Загляните позже!</p>
+        <p>Постов ещё нет. Загляните позже!</p>
     {% endif %}
-</body>
-</html>
+{% endblock page_content %}
