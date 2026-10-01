@@ -1,4 +1,4 @@
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, render
 from blog.models import Post
 from .models import Product
 
@@ -15,3 +15,9 @@ def post_list_view(request):
 def index(request):
     products = Product.objects.all()
     return render(request, 'blog/index.html', {'products': products})
+
+
+def post_detail_view(request, post_id):
+    # post = Post.objects.get(id=post_id)
+    post = get_object_or_404(Post, id=post_id)
+    return render(request, 'blog/post_detail.html', {'post': post})
