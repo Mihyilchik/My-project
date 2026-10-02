@@ -23,13 +23,11 @@ def post_detail_view(request, post_id):
     return render(request, 'blog/post_detail.html', {'post': post})
 
 def post_add_view(request):
-    if request.method == "GET":
-        return render(request, 'blog/post_add.html')
-
-    elif request.method == "POST":
-        post = Post.objects.create(
-            title=request.POST['title'],
-            text=request.POST['text']
-        )
-
+    if request.method == "POST":
+        title = request.POST['title'].strip()
+        text = request.POST['text'].strip()
+        
+        post = Post.objects.create(title=title, text=text)
         return redirect('blog:post_detail', post_id=post.id)
+        
+    return render(request, 'blog/post_add.html')
