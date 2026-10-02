@@ -5,16 +5,16 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block page_title %}{% endblock page_title %}</title>
-    {% comment %} <link rel="stylesheet" href="../../../../static/css/base.css"> {% endcomment %}
-    {% comment %} <link rel="stylesheet" href="/static/css/base.css"> {% endcomment %}
+    <link rel="icon" href="{% static 'images/favicon.png' %}">
     <link rel="stylesheet" href="{% static 'css/base.css' %}">
 </head>
 
 <body>
     <header>
         <nav>
-        <a href="{% url 'blog:home_page' %}">Главная</a>
-        <a href="{% url 'blog:post_list' %}">Посты</a>
+            <a href="{% url 'blog:home_page' %}">Главная</a>
+            <a href="{% url 'blog:post_list' %}">Посты</a>
+            <a href="{% url 'blog:post_add' %}">Добавить пост</a>
         </nav>
     </header>
     <main>{% block page_content %}{% endblock page_content %}</main>
