@@ -33,6 +33,19 @@
         {% endif %}
     </div>
 
-        <button type="submit">Добавить</button>
+    <div>
+            <label for="priceInput">Цена товара:</label>
+            <input 
+                id="priceInput"
+                name="price"
+                type="text"
+                value="{{ price }}"
+            >
+            {% if errors.price %}
+                <div style="color: red; font-size: 12px;">{{ errors.price }}</div>
+            {% endif %}
+    </div>
+    
+    <button type="submit">Добавить</button>
     </form>
 {% endblock page_content %}

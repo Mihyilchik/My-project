@@ -1,4 +1,5 @@
 from django.db import models
+from django.core.exceptions import ValidationError
 
 class Post(models.Model):
     title = models.CharField(max_length=200, verbose_name="Заголовок")
@@ -8,7 +9,6 @@ class Post(models.Model):
     class Meta:
         verbose_name = 'пост'
         verbose_name_plural = 'посты'
-        # db_table = 'blog_posts'
 
     def __str__(self):
         return self.title
@@ -22,3 +22,10 @@ class Product(models.Model):
 
     def __str__(self):
         return self.title
+
+    def clean(self):
+        if self.title and len(self.title.strip()) < 6:
+            raise ValidationError({'title': 'Название товара должно содержать минимум 6 символов.'})
+        
+        if self.price is None or self.price <= 0:
+            raise ValidationError({'price': 'Цена должна быть строго больше 0.'})

@@ -1,16 +1,13 @@
 from django.shortcuts import get_object_or_404, redirect, render
-from blog.models import Post
 from .models import Product
-
+from .models import Post
 
 def home_page_view(request):
     return render(request, template_name='blog/pages/index.html')
 
-
 def post_list_view(request):
     posts = Post.objects.all()
     return render(request, template_name='blog/pages/post_list.html', context={'posts': posts})
-
 
 def index(request):
     products = Product.objects.all()
@@ -23,25 +20,18 @@ def post_detail_view(request, post_id):
 
 def post_add_view(request):
     if request.method == "POST":
-        title = request.POST['title'].strip()
-        text = request.POST['text'].strip()
-        
+        title = request.POST.get('title', '').strip()
+        text = request.POST.get('text', '').strip()
+        price_raw = request.POST.get('price', '').strip()
         errors = {}
-        if not title:
-            errors['title'] = 'Заголовок поста обязателен к заполнению.'
-            
-        if not text:
-            errors['text'] = 'Текст поста обязателен к заполнению.'
-            
         if errors:
             context = {
                 'errors': errors,
                 'title': title,
-                'text': text
+                'text': text,
+                'price': price_raw,
             }
             return render(request, 'blog/pages/post_add.html', context)
-
-            
-        post = Post.objects.create(title=title, text=text)
-        return render(request, 'blog/pages/post_add.html')
-    return render(request, 'blog/post_add.html')
+        Post.objects.create(title=title, text=text)
+        return redirect('post_list_view')
+    return render(request, 'blog/pages/post_add.html')
