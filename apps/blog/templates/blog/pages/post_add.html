@@ -7,9 +7,17 @@
 {% block page_content %}
     <h1>Новый пост</h1>
 
-    <form method="POST">
+    <form method="POST" novalidate>
         {% csrf_token %}
-        {{ form.as_p }}
+
+        {% for field in form %}
+            <div>
+                {{ field.label_tag }}
+                {{ field }}
+                {{ field.errors }}
+            </div>
+        {% endfor %}
+
         <button type="submit">Добавить</button>
     </form>
 {% endblock page_content %}
