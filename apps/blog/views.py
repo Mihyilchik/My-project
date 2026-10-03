@@ -1,6 +1,6 @@
 from django.shortcuts import get_object_or_404, redirect, render
-from .models import Product
-from .models import Post
+from blog.forms import PostForm
+from .models import Post, Product
 
 def home_page_view(request):
     return render(request, template_name='blog/pages/index.html')
@@ -14,24 +14,19 @@ def index(request):
     return render(request, 'blog/pages/index.html', {'products': products})
 
 def post_detail_view(request, post_id):
-    # post = Post.objects.get(id=post_id)
     post = get_object_or_404(Post, id=post_id)
     return render(request, 'blog/pages/post_detail.html', {'post': post})
 
 def post_add_view(request):
     if request.method == "POST":
-        title = request.POST.get('title', '').strip()
-        text = request.POST.get('text', '').strip()
-        price_raw = request.POST.get('price', '').strip()
-        errors = {}
-        if errors:
-            context = {
-                'errors': errors,
-                'title': title,
-                'text': text,
-                'price': price_raw,
-            }
-            return render(request, 'blog/pages/post_add.html', context)
-        Post.objects.create(title=title, text=text)
-        return redirect('post_list_view')
-    return render(request, 'blog/pages/post_add.html')
+        form = PostForm(request.POST)
+        if form.is_valid():
+            post = Post.objects.create(
+                title=form.cleaned_data['title'],
+                text=form.cleaned_data['text']
+            )
+            return redirect('blog:post_detail', post_id=post.id)
+        return render(request, 'blog/pages/post_add.html', {"form": form})
+    
+    form = PostForm()
+    return render(request, 'blog/pages/post_add.html', {"form": form})
