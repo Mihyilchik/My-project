@@ -77,3 +77,11 @@ def post_edit_view(request, post_id):
                 **extra_context,
             }
         )
+def post_remove_view(request, post_id):
+    post = get_object_or_404(Post, id=post_id)
+
+    if request.method == "POST":
+        post.delete()
+        return redirect("blog:post_list")
+
+    return render(request, 'blog/pages/post_remove_confirm.html', {'post': post})
