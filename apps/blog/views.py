@@ -30,10 +30,25 @@ def post_add_view(request):
             post = form.save()
             return redirect('blog:post_detail', post_id=post.id)
 
-    return render(request, 'blog/pages/post_add.html', {'form': form})
+    return render(
+        request,
+        'blog/pages/post_form.html',
+        {
+            "form": form,
+            "title": "Добавить пост",
+            "h1": "Новый пост",
+            "submit_button_text": "Добавить",
+        }
+    )
 
 def post_edit_view(request, post_id):
     post = get_object_or_404(Post, id=post_id)
+    
+    extra_context = {
+        "title": "Редактировать пост",
+        "h1": "Редактирование",
+        "submit_button_text": "Сохранить",
+    }
 
     if request.method == "POST":
         form = PostForm(request.POST, instance=post)
@@ -41,7 +56,24 @@ def post_edit_view(request, post_id):
         if form.is_valid():
             form.save()
             return redirect("blog:post_detail", post_id=post.id)
-        return render(request, 'blog/pages/post_edit.html', context={"form": form})
+            
+        return render(
+            request,
+            'blog/pages/post_form.html',
+            context={
+                "form": form,
+                **extra_context,
+            }
+        )
+            
+    else:
+        form = PostForm(instance=post)
 
-    form = PostForm(instance=post)
-    return render(request, 'blog/pages/post_edit.html', context={"form": form})
+        return render(
+            request,
+            'blog/pages/post_form.html',
+            context={
+                "form": form,
+                **extra_context,
+            }
+        )
