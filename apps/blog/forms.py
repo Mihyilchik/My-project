@@ -1,5 +1,5 @@
 from django import forms
-from blog.models import Post, Product 
+from .models import Post, Product 
 
 class PostForm(forms.ModelForm):
     class Meta:

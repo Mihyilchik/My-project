@@ -43,8 +43,11 @@ INSTALLED_APPS = [
     'django_bootstrap5',
     'django_bootstrap_icons',
     
-    #собственные
-    'blog'
+    # собственные
+    'apps.blog',
+    'apps.users'
+
+
 ]
 
 MIDDLEWARE = [
