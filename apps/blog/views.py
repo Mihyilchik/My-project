@@ -1,7 +1,6 @@
 from django.shortcuts import get_object_or_404, redirect, render
-from blog.forms import PostForm
 from .models import Post, Product
-
+from .forms import PostForm, ProductForm
 
 def home_page_view(request):
     return render(request, template_name='blog/pages/index.html')
@@ -41,42 +40,55 @@ def post_add_view(request):
         }
     )
 
+
 def post_edit_view(request, post_id):
     post = get_object_or_404(Post, id=post_id)
     
     extra_context = {
         "title": "Редактировать пост",
-        "h1": "Редактирование",
+        "h1": "Редактирование поста",
         "submit_button_text": "Сохранить",
     }
-
+    
     if request.method == "POST":
-        form = PostForm(request.POST, instance=post)
-
+        form = PostForm(request.POST, request.FILES or None, instance=post) # Использует PostForm
         if form.is_valid():
             form.save()
-            return redirect("blog:post_detail", post_id=post.id)
-            
-        return render(
-            request,
-            'blog/pages/post_form.html',
-            context={
-                "form": form,
-                **extra_context,
-            }
-        )
-            
+            return redirect('blog:post_detail', post_id=post.id)
     else:
         form = PostForm(instance=post)
+        
+    context = {
+        "form": form,
+        **extra_context,
+    }
+    return render(request, 'blog/pages/post_form.html', context)
 
-        return render(
-            request,
-            'blog/pages/post_form.html',
-            context={
-                "form": form,
-                **extra_context,
-            }
-        )
+
+def product_edit_view(request, product_id):
+    product = get_object_or_404(Product, id=product_id)
+    
+    extra_context = {
+        "title": "Редактировать товар",
+        "h1": "Редактирование товара",
+        "submit_button_text": "Сохранить",
+    }
+    
+    if request.method == "POST":
+        form = ProductForm(request.POST, request.FILES or None, instance=product)
+        if form.is_valid():
+            form.save()
+            return redirect('blog:home_page')
+    else:
+        form = ProductForm(instance=product)
+        
+    context = {
+        "form": form,
+        **extra_context,
+    }
+    return render(request, 'blog/pages/post_form.html', context)
+
+
 def post_remove_view(request, post_id):
     post = get_object_or_404(Post, id=post_id)
 

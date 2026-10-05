@@ -7,7 +7,7 @@
 {% block page_content %}
     <h1>Главная страница</h1>
 
-    <!-- Блок с товарами -->
+    {% comment %} Блок с товарами {% endcomment %}
     <h2>Список товаров</h2>
     <div class="product-list">
         {% for product in products %}
@@ -15,6 +15,11 @@
                 <h3>{{ product.title }}</h3>
                 <p>{{ product.description }}</p>
                 <p><strong>Цена:</strong> {{ product.price }} руб.</p>
+                {% comment %} Блок с кнопками редактирования и удаления товара {% endcomment %}
+                <div class="product-actions" style="margin-top: 10px;">
+                    <a href="{% url 'blog:product_edit' product_id=product.id %}" style="margin-right: 15px; color: #007bff">Изменить товар</a>
+                    <a href="{% url 'blog:post_remove' post_id=product.id %}" style="color: #dc3545; text-decoration: none; font-weight: bold;">Удалить</a>
+                </div>
             </div>
         {% empty %}
             <p>Товары пока не добавлены.</p>

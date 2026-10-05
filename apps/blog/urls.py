@@ -1,7 +1,5 @@
 from django.urls import path
-
-#from blog.views import home_page_view
-from . import views 
+from . import views
 
 app_name = 'blog'
 
@@ -12,4 +10,5 @@ urlpatterns = [
     path('posts/add/', views.post_add_view, name='post_add'),
     path('posts/<int:post_id>/edit/', views.post_edit_view, name="post_edit"),
     path('posts/<int:post_id>/remove/', views.post_remove_view, name="post_remove"),
+    path('products/<int:product_id>/edit/', views.product_edit_view, name="product_edit"),
 ]
