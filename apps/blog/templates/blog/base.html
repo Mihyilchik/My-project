@@ -37,13 +37,34 @@
                             <a class="nav-link" href="{% url 'blog:post_add' %}">{% bs_icon 'plus-square-dotted' extra_classes='me-1' %}Добавить пост</a>
                         </li>
                     </ul>
-                    `<ul class="navbar-nav">
+                    <ul class="navbar-nav">
+                        {% if request.user.is_authenticated %}
                         <li class="nav-item">
-                            <a class="nav-link" href="{% url 'users:register' %}">
-                                {% bs_icon 'person-add' extra_classes='me-1' %}
-                                Регистрация
+                            <a class="nav-link disabled" href="#">Привет, {{ request.user }}</a>
+                        </li>
+                        <li class="nav-item">
+                        <form class="nav-link" method="POST" action="{% url 'users:logout' %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn text-muted border-0 p-0">
+                                    {% bs_icon 'box-arrow-left' extra_classes='me-1' %}
+                                    Выйти
+                            </button>
+                        </form>
+                            </li>
+                        {% else %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'users:login' %}">
+                            {% bs_icon 'door-closed' extra_classes='me-1' %}
+                            Войти
                             </a>
                         </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'users:register' %}">
+                            {% bs_icon 'person-add' extra_classes='me-1' %}
+                            Регистрация
+                            </a>
+                        </li>
+                        {% endif %}
                     </ul>
                 </div>
             </div>
