@@ -1,0 +1,35 @@
+{% extends "blog/base.html" %}
+{% load django_bootstrap5 %}
+
+{% block page_title %}
+    Профиль пользователя
+{% endblock page_title %}
+
+{% block page_content %}
+<div class="container mt-5">
+    <h2>Личный кабинет пользователя: {{ user.username }}</h2>
+    <p>Email: {{ user.email }}</p>
+    
+    <hr>
+
+    <h3>Мои товары</h3>
+    {% if products %}
+        <div class="row">
+            {% for product in products %}
+                <div class="col-md-4 mb-3">
+                    <div class="card">
+                        <div class="card-body">
+                            <h5 class="card-title">{{ product.title }}</h5>
+                            <p class="card-text">{{ product.description|truncatewords:15 }}</p>
+                            <p class="card-text"><strong>Цена:</strong> {{ product.price }} руб.</p>
+                            <span class="badge bg-secondary">Добавлен: {{ product.created_at|date:"d.m.Y" }}</span>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p class="text-muted">У вас пока нет добавленных товаров.</p>
+    {% endif %}
+</div>
+{% endblock page_content %}

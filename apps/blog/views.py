@@ -2,6 +2,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from .models import Post, Product
 from .forms import PostForm, ProductForm
 from django.contrib.auth.decorators import login_required
+from django.http import Http404
 
 
 
@@ -71,6 +72,9 @@ def post_edit_view(request, post_id):
 
 def product_edit_view(request, product_id):
     product = get_object_or_404(Product, id=product_id)
+    if product.owner != request.user:
+        from django.http import Http404
+        raise Http404("Вы не можете редактировать чужой товар.")
     
     extra_context = {
         "title": "Редактировать товар",
@@ -101,3 +105,14 @@ def post_remove_view(request, post_id):
         return redirect("blog:post_list")
 
     return render(request, 'blog/pages/post_remove_confirm.html', {'post': post})
+
+
+def product_remove_view(request, product_id):
+    if not request.user.is_authenticated:
+        return redirect('users:login')
+    product = get_object_or_404(Product, id=product_id)
+
+    if product.owner != request.user:
+        raise Http404("Вы не можете удалить этот товар, так как вы не являетесь его владельцем.")
+    product.delete()
+    return redirect('blog:home_page')
