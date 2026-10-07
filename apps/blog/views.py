@@ -1,6 +1,9 @@
 from django.shortcuts import get_object_or_404, redirect, render
 from .models import Post, Product
 from .forms import PostForm, ProductForm
+from django.contrib.auth.decorators import login_required
+
+
 
 def home_page_view(request):
     return render(request, template_name='blog/pages/index.html')
@@ -21,6 +24,7 @@ def post_detail_view(request, post_id):
     return render(request, 'blog/pages/post_detail.html', {'post': post})
 
 
+@login_required
 def post_add_view(request):
     form = PostForm(request.POST or None)
 

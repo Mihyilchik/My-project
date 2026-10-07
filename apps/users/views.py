@@ -2,6 +2,9 @@ from django.contrib.auth import login,  logout
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
+from django.conf import settings
+
+
 
 def register_view(request):
     form = UserCreationForm(request.POST or None)
@@ -19,7 +22,8 @@ def login_view(request):
     if request.method == "POST":
         if form.is_valid():
             login(request, form.get_user())
-            return redirect("blog:home_page")
+            next_url = request.GET.get('next', settings.DEFAULT_LOGIN_REDIRECT_URL) # В next будет '/posts/add/', например.
+            return redirect(next_url)
 
     return render(request, 'users/pages/login.html', {'form': form})
 
