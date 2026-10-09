@@ -4,6 +4,8 @@ pip install -r requirements.txt
 - Устанавливает все пакеты из файла `requirements.txt` (Django и др.).
 - Устанавливает все пакеты из файла `requirements.txt` (Django и др.).
 
+
+
 ## Миграции базы данных
 ```bash
 python manage.py makemigrations
@@ -13,9 +15,31 @@ python manage.py migrate
 - `makemigrations` — создает файлы миграций на основе моделей Django.
 - `migrate` — применяет миграции к базе данных.
 
+
+
 ## Создание суперпользователя (опционально)
 ```bash
 python manage.py createsuperuser
 ```
 **Что делает:**
 - Создает администратора для доступа к панели Django (`/admin`).
+
+
+
+## Django Shell Plus
+Django Shell Plus - это расширенная интерактивная консоль Django с дополнительными возможностями.
+
+```bash
+# Запуск расширенной консоли с автоматическим импортом всех моделей
+python manage.py shell_plus
+
+# Запуск с выводом SQL-запросов для отладки
+python manage.py shell_plus --print-sql
+```
+
+Преимущества shell_plus:
+- Автоматический импорт всех моделей проекта
+- Автоматический импорт основных модулей Django
+- История команд и автодополнение
+- Возможность просмотра генерируемых SQL-запросов
+- Удобная среда для тестирования кода и работы
