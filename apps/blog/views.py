@@ -31,13 +31,8 @@ def post_add_view(request):
 
     if request.method == "POST":
         if form.is_valid():
-            # 1. Получаем объект модели, но еще не пишем в базу данных
             post = form.save(commit=False)
-            
-            # 2. Передаем текущего вошедшего пользователя в поле автора
             post.author = request.user
-            
-            # 3. Теперь безопасно сохраняем в базу данных
             post.save()
             
             return redirect('blog:post_detail', post_id=post.id)
