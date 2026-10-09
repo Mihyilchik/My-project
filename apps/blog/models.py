@@ -5,9 +5,6 @@ from django.contrib.auth import get_user_model
 User = get_user_model()
 
 
-
-
-
 class Post(models.Model):
     title = models.CharField(max_length=200, verbose_name="Заголовок")
     text = models.TextField(verbose_name="Текст")

@@ -12,8 +12,13 @@
     <h3>{{ post.title }}</h3>
     <p>{{ post.text }}</p>
     <p>{{ post.created_at|date:"d.m.Y H:i" }}</p>
-    
-    <p>Автор поста: {{ post.author }}</p>
+
+    <p>
+        Автор поста:
+        <a href="{% url 'users:profile' %}">Посмотреть профиль</a>
+            {{ post.author }}
+        <a>
+    </p>
     {% if request.user == post.author %}
         <a href="{% url 'blog:post_edit' post_id=post.id %}">Редактировать</a>
         <a href="{% url 'blog:post_remove' post_id=post.id %}">Удалить</a>
