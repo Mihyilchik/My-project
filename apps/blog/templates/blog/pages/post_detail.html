@@ -17,6 +17,14 @@
     </div>
 {% endif %}
     <p>{{ post.created_at|date:"d.m.Y H:i" }}</p>
+    <p>
+        Статус: 
+        {% if post.status == 'draft' %}
+            <span style="color: gray; font-weight: bold;">{{ post.get_status_display }}</span>
+        {% else %}
+            <span style="color: green; font-weight: bold;">{{ post.get_status_display }}</span>
+        {% endif %}
+    </p>
 
     <p>
         Автор поста:

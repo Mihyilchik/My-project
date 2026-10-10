@@ -11,7 +11,7 @@ def home_page_view(request):
 
 
 def post_list_view(request):
-    posts = Post.objects.all()
+    posts = Post.objects.filter(status='published')
     return render(request, template_name='blog/pages/post_list.html', context={'posts': posts})
 
 
