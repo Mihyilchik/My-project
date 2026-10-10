@@ -9,13 +9,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block page_title %}{% endblock page_title %}</title>
     <link rel="icon" href="{% static 'images/favicon.png' %}">
+    <link rel="stylesheet" href="{% static 'images/favicon.png' %}">
     <link rel="stylesheet" href="{% static 'css/base.css' %}">
-
     {% bootstrap_css %}
     {% bootstrap_javascript %}
-
+    <script src="{% static 'js/base.js' %}" type="module" defer></script>
     {% block styles %}{% endblock styles %}
+    <link rel="stylesheet" href="{% static 'css/scroll-to-top.css' %}">
+    <script src="{% static 'js/base.js' %}" defer></script>
+
 </head>
+
 
 <body>
     <header>
@@ -75,5 +79,8 @@
     </header>
     <main>{% block page_content %}{% endblock page_content %}</main>
     <footer>&copy; Все права защищены 2026</footer>
+    <button id="scrollToTopBtn" class="scroll-to-top disabled">
+    {% bs_icon 'arrow-up' size="25px" %}
+    </button>   
 </body>
 </html>
