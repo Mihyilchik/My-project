@@ -4,18 +4,29 @@ from .models import Post, Product
 class PostForm(forms.ModelForm):
     class Meta:
         model = Post
-        fields = ['title', 'text']
+        # 1. Добавляем 'image' в список полей
+        fields = ['title', 'image', 'text']
+        
         widgets = {
             'title': forms.TextInput(attrs={
-                'placeholder': "Максимальная длина 200 символов"
+                'placeholder': 'Максимальная длина 200 символов',
+                'class': 'form-control'  # Добавит красивый стиль от Bootstrap
+            }),
+            # 2. Добавляем виджет для картинки с нужным классом Bootstrap
+            'image': forms.FileInput(attrs={
+                'class': 'form-control'
             }),
             'text': forms.Textarea(attrs={
                 'rows': 3,
-                'cols': 20
+                'cols': 20,
+                'class': 'form-control'  # Добавит красивый стиль от Bootstrap
             })
         }
+        
+        # 3. Добавляем человеческое название поля
         labels = {
             'title': 'Заголовок поста:',
+            'image': 'Картинка поста:',
             'text': 'Текст поста:'
         }
 

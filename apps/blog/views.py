@@ -27,7 +27,7 @@ def post_detail_view(request, post_id):
 
 @login_required
 def post_add_view(request):
-    form = PostForm(request.POST or None)
+    form = PostForm(request.POST or None, request.FILES or None)
 
     if request.method == "POST":
         if form.is_valid():
