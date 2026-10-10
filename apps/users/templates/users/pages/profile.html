@@ -1,5 +1,10 @@
 {% extends "blog/base.html" %}
+{% load static %}
 {% load django_bootstrap5 %}
+
+{% block styles %}
+    <link rel="stylesheet" href="{% static 'blog/css/includes/post_container.css' %}">
+{% endblock styles %}
 
 {% block page_title %}
     Профиль пользователя
@@ -38,14 +43,7 @@
     {% if posts %}
         <div class="row">
             {% for post in posts %}
-                <div class="col-md-4 mb-3">
-                    <div class="card">
-                        <div class="card-body">
-                            <h5 class="card-title">{{ post.title }}</h5>
-                            <p class="card-text">{{ post.text|truncatewords:15 }}</p>
-                            <span class="badge bg-secondary">Добавлен: {{ post.created_at|date:"d.m.Y" }}</span>
-                        </div>
-                    </div>
+                {% include 'blog/includes/post_container.html' %}
                 </div>
             {% endfor %}
         </div>
