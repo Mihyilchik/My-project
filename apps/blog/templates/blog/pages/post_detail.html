@@ -11,6 +11,10 @@
     <h2>ID поста: {{ post.id }}</h2>
     <h3>{{ post.title }}</h3>
     <p>{{ post.text }}</p>
+    {% if request.user == post.author %}
+    {% comment %} Статус: {{ post.status }} {% endcomment %}
+        Статус: {{ post.get_status_display }}
+    {% endif %}
     {% if post.image %}
     <div style="margin-top: 15px; margin-bottom: 15px;">
         <img src="{{ post.image.url }}" alt="{{ post.title }}" style="max-width: 100%; max-height: 500px; object-fit: contain; display: block; border-radius: 8px;">

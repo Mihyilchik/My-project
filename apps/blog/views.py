@@ -3,6 +3,7 @@ from .models import Post, Product
 from .forms import PostForm, ProductForm
 from django.contrib.auth.decorators import login_required
 from django.http import Http404
+from django.db.models import Q
 
 
 
@@ -21,7 +22,12 @@ def index(request):
 
 
 def post_detail_view(request, post_id):
-    post = get_object_or_404(Post, id=post_id)
+    if request.user.is_authenticated:
+        condition = Q(id=post_id) & (Q(status="published") | Q(author=request.user))
+    else:
+        condition = Q(id=post_id) & Q(status="published")
+        
+    post = get_object_or_404(Post, condition)
     return render(request, 'blog/pages/post_detail.html', {'post': post})
 
 

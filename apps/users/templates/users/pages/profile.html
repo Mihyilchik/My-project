@@ -43,7 +43,9 @@
     {% if posts %}
         <div class="row">
             {% for post in posts %}
-                {% include 'blog/includes/post_container.html' %}
+                {% if user == request.user or post.status != 'draft' %}
+                    {% include 'blog/includes/post_container.html' %}
+                {% endif %}
                 </div>
             {% endfor %}
         </div>
