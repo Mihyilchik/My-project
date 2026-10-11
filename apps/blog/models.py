@@ -2,6 +2,8 @@ from django.db import models
 from django.core.exceptions import ValidationError
 from django.contrib.auth.models import User
 from django.contrib.auth import get_user_model
+from django.utils.text import slugify
+from unidecode import unidecode
 User = get_user_model()
 
 
@@ -12,6 +14,7 @@ class Post(models.Model):
     )
 
     title = models.CharField(max_length=200, verbose_name="Заголовок")
+    slug = models.SlugField(max_length=200, unique=True,  editable=False)
     image = models.ImageField(upload_to='post_images/', null=True, blank=True)
     text = models.TextField(verbose_name="Текст")
     created_at = models.DateTimeField(auto_now_add=True)
@@ -28,6 +31,11 @@ class Post(models.Model):
         ordering = ['-created_at']
         verbose_name = 'пост'
         verbose_name_plural = 'посты'
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            self.slug = slugify(unidecode(self.title))
+        super().save(*args, **kwargs)
 
 
     def __str__(self):

@@ -1,5 +1,10 @@
 from django import forms
-from .models import Post, Product 
+from django.core.exceptions import ValidationError
+from django.utils.text import slugify
+from unidecode import unidecode
+from .models import Post, Product
+
+
 
 class PostForm(forms.ModelForm):
     class Meta:
@@ -10,20 +15,19 @@ class PostForm(forms.ModelForm):
         widgets = {
             'title': forms.TextInput(attrs={
                 'placeholder': 'Максимальная длина 200 символов',
-                'class': 'form-control'  # Добавит красивый стиль от Bootstrap
+                'class': 'form-control'
             }),
-            # 2. Добавляем виджет для картинки с нужным классом Bootstrap
+
             'image': forms.FileInput(attrs={
                 'class': 'form-control'
             }),
             'text': forms.Textarea(attrs={
                 'rows': 3,
                 'cols': 20,
-                'class': 'form-control'  # Добавит красивый стиль от Bootstrap
+                'class': 'form-control'
             })
         }
         
-        # 3. Добавляем человеческое название поля
         labels = {
             'title': 'Заголовок поста:',
             'image': 'Картинка поста:',
@@ -31,9 +35,16 @@ class PostForm(forms.ModelForm):
         }
 
     def clean_title(self):
-        title = self.cleaned_data['title'].strip()
-        if len(title) < 10:
-            raise forms.ValidationError("Заголовок не должен быть короче 10 символов.")
+        title = self.cleaned_data.get('title', '').strip()
+        
+        if len(title) < 8:
+            raise ValidationError("Заголовок не должен быть короче 8 символов.")
+            
+        generated_slug = slugify(unidecode(title))
+        
+        if Post.objects.filter(slug=generated_slug).exists():
+            raise ValidationError("Пост с таким заголовком уже существует")
+            
         return title
 
 
