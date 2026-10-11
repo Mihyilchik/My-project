@@ -9,30 +9,36 @@ from .models import Post, Product
 class PostForm(forms.ModelForm):
     class Meta:
         model = Post
-        # 1. Добавляем 'image' в список полей
-        fields = ['title', 'image', 'text']
-        
-        widgets = {
-            'title': forms.TextInput(attrs={
-                'placeholder': 'Максимальная длина 200 символов',
-                'class': 'form-control'
-            }),
 
-            'image': forms.FileInput(attrs={
-                'class': 'form-control'
-            }),
-            'text': forms.Textarea(attrs={
-                'rows': 3,
-                'cols': 20,
-                'class': 'form-control'
-            })
-        }
-        
-        labels = {
-            'title': 'Заголовок поста:',
-            'image': 'Картинка поста:',
-            'text': 'Текст поста:'
-        }
+        fields = ['title', 'category', 'image', 'text']
+        widgets = {
+        'title': forms.TextInput(attrs={
+            'placeholder': 'Максимальная длина 200 символов',
+            'class': 'form-control',
+        }),
+        'category': forms.Select(attrs={
+            'class': 'form-control',
+        }),
+        'image': forms.FileInput(attrs={
+            'class': 'form-control',
+        }),
+        'text': forms.Textarea(attrs={
+            'rows': 3,
+            'cols': 20,
+            'class': 'form-control',
+        }),
+    }
+
+    labels = {
+        'title': 'Заголовок поста:',
+        'category': 'Категория поста:',
+        'image': 'Картинка поста:',
+        'text': 'Текст поста:',
+    }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['category'].empty_label = "ⓘ Выберите тему"
 
     def clean_title(self):
         title = self.cleaned_data.get('title', '').strip()

@@ -15,6 +15,12 @@ class Post(models.Model):
 
     title = models.CharField(max_length=200, verbose_name="Заголовок")
     slug = models.SlugField(max_length=200, unique=True,  editable=False)
+    category = models.ForeignKey(
+        'Category',
+        related_name='posts',
+        on_delete=models.CASCADE,
+        verbose_name="Категория"
+    )
     image = models.ImageField(upload_to='post_images/', null=True, blank=True)
     text = models.TextField(verbose_name="Текст")
     created_at = models.DateTimeField(auto_now_add=True)
@@ -60,3 +66,20 @@ class Product(models.Model):
         
         if self.price is None or self.price <= 0:
             raise ValidationError({'price': 'Цена должна быть строго больше 0.'})
+
+class Category(models.Model):
+    name = models.CharField(max_length=50, verbose_name='Название')
+    slug = models.SlugField(max_length=50, unique=True, editable=False)
+
+    class Meta:
+        verbose_name = 'категория'
+        verbose_name_plural = "категории"
+        # db_table = "blog_categories"
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            self.slug = slugify(unidecode(self.name))
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.name
