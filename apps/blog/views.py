@@ -3,12 +3,12 @@ from .models import Post, Product
 from .forms import PostForm, ProductForm
 from django.contrib.auth.decorators import login_required
 from django.http import Http404
-from django.db.models import Q
 
 
 
 def home_page_view(request):
-    return render(request, template_name='blog/pages/index.html')
+    products = Product.objects.all()
+    return render(request, template_name='blog/pages/index.html', context={'products': products})
 
 
 def post_list_view(request):
@@ -21,13 +21,8 @@ def index(request):
     return render(request, 'blog/pages/index.html', {'products': products})
 
 
-def post_detail_view(request, post_id):
-    if request.user.is_authenticated:
-        condition = Q(id=post_id) & (Q(status="published") | Q(author=request.user))
-    else:
-        condition = Q(id=post_id) & Q(status="published")
-        
-    post = get_object_or_404(Post, condition)
+def post_detail_view(request, post_slug):
+    post = get_object_or_404(Post, slug=post_slug)
     return render(request, 'blog/pages/post_detail.html', {'post': post})
 
 
@@ -41,7 +36,7 @@ def post_add_view(request):
             post.author = request.user
             post.save()
             
-            return redirect('blog:post_detail', post_id=post.id)
+            return redirect('blog:post_detail', post_slug=post.slug)
 
     return render(
         request,
@@ -55,12 +50,12 @@ def post_add_view(request):
     )
 
 
-def post_edit_view(request, post_id):
-    post = get_object_or_404(Post, id=post_id)
-
+def post_edit_view(request, post_slug):
+    post = get_object_or_404(Post, slug=post_slug)
+    
     if request.user != post.author:
         return render(request, 'blog/pages/not_allowed.html')
-    
+        
     extra_context = {
         "title": "Редактировать пост",
         "h1": "Редактирование поста",
@@ -68,10 +63,10 @@ def post_edit_view(request, post_id):
     }
     
     if request.method == "POST":
-        form = PostForm(request.POST, request.FILES or None, instance=post) # Использует PostForm
+        form = PostForm(request.POST, request.FILES or None, instance=post)
         if form.is_valid():
             form.save()
-            return redirect('blog:post_detail', post_id=post.id)
+            return redirect('blog:post_detail', post_slug=post.slug)
     else:
         form = PostForm(instance=post)
         
@@ -109,8 +104,8 @@ def product_edit_view(request, product_id):
     return render(request, 'blog/pages/post_form.html', context)
 
 
-def post_remove_view(request, post_id):
-    post = get_object_or_404(Post, id=post_id)
+def post_remove_view(request, post_slug):
+    post = get_object_or_404(Post, slug=post_slug)
 
     if request.user != post.author:
         return render(request, 'blog/pages/not_allowed.html')

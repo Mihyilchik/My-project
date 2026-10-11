@@ -12,7 +12,6 @@
     <h3>{{ post.title }}</h3>
     <p>{{ post.text }}</p>
     {% if request.user == post.author %}
-    {% comment %} Статус: {{ post.status }} {% endcomment %}
         Статус: {{ post.get_status_display }}
     {% endif %}
     {% if post.image %}
@@ -37,8 +36,8 @@
         <a>
     </p>
     {% if request.user == post.author %}
-        <a href="{% url 'blog:post_edit' post_id=post.id %}">Редактировать</a>
-        <a href="{% url 'blog:post_remove' post_id=post.id %}">Удалить</a>
+        <a href="{% url 'blog:post_edit' post_slug=post.slug %}">Редактировать</a>
+        <a href="{% url 'blog:post_remove' post_slug=post.slug %}">Удалить</a>
     {% endif %}
 
 {% endblock %}

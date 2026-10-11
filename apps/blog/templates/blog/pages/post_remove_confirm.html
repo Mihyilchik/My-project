@@ -1,23 +1,17 @@
-{% extends "blog/base.html" %}
+{% extends 'blog/base.html' %}
 
 {% block page_title %}
-    CryBloga | Подверждение удаления поста
+    CryBloga | Подтверждение удаления поста
 {% endblock page_title %}
 
 {% block page_content %}
     <h1>Подтверждение удаления</h1>
-    <p>Вы уверены, что хотите удалить: 
-        <strong>
-            {% if product %}{{ product.title }}{% else %}{{ post.title }}{% endif %}
-        </strong>?
-    </p>
+    <p>Вы уверены, что хотите удалить: <strong>{{ post.title }}</strong>?</p>
+
     <form method="post">
         {% csrf_token %}
         <button type="submit">Да, удалить</button>
     </form>
-    {% if product %}
-        <a href="{% url 'blog:home_page' %}">Отмена</a>
-    {% else %}
-        <a href="{% url 'blog:post_detail' post_id=post.id %}">Отмена</a>
-    {% endif %}
+
+    <a href="{% url 'blog:post_detail' post.slug %}">Отмена</a>
 {% endblock page_content %}
