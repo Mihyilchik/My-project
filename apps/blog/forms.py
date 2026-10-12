@@ -10,7 +10,7 @@ class PostForm(forms.ModelForm):
     class Meta:
         model = Post
 
-        fields = ['title', 'category', 'image', 'text']
+        fields = ['title', 'category', 'text','image']
         widgets = {
         'title': forms.TextInput(attrs={
             'placeholder': 'Максимальная длина 200 символов',
@@ -19,21 +19,22 @@ class PostForm(forms.ModelForm):
         'category': forms.Select(attrs={
             'class': 'form-control',
         }),
-        'image': forms.FileInput(attrs={
-            'class': 'form-control',
-        }),
         'text': forms.Textarea(attrs={
-            'rows': 3,
-            'cols': 20,
+                    'rows': 3,
+                    'cols': 20,
+                    'class': 'form-control',
+                }),
+        'image': forms.FileInput(attrs={
             'class': 'form-control',
         }),
     }
 
     labels = {
         'title': 'Заголовок поста:',
+        'text': 'Текст поста:',
         'category': 'Категория поста:',
         'image': 'Картинка поста:',
-        'text': 'Текст поста:',
+        
     }
 
     def __init__(self, *args, **kwargs):
