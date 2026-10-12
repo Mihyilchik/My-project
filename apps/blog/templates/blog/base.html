@@ -25,50 +25,83 @@
     <header>
         <nav class="navbar navbar-expand-sm bg-dark" data-bs-theme="dark">
             <div class="container-fluid">
+
                     <a class="navbar-brand" href="{% url 'blog:home_page' %}">CryBloga</a>
                     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
                         <span class="navbar-toggler-icon"></span>
                     </button>
+
                 <div class="collapse navbar-collapse" id="navbarNav">
                     <ul class="navbar-nav me-auto">
-                            <li class="nav-item">
-                                <a class="nav-link" href="{% url 'blog:home_page' %}">{% bs_icon 'house' extra_classes='me-1' %}Главная</a>
-                            </li>
                         <li class="nav-item">
-                            <a class="nav-link" href="{% url 'blog:post_list' %}">{% bs_icon 'file-richtext' extra_classes='me-1' %}Посты</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="{% url 'blog:post_add' %}">{% bs_icon 'plus-square-dotted' extra_classes='me-1' %}Добавить пост</a>
-                        </li>
-                    </ul>
-                    <ul class="navbar-nav">
-                        {% if request.user.is_authenticated %}
-                        <li class="nav-item">
-                        <a class="nav-link" href="{% url 'users:profile' %}">
-                            {% bs_icon 'person' extra_classes='me-1' %}
-                            {{ request.user }}
-                        </a>
-                        </li>
-                        <li class="nav-item">
-                        <form class="nav-link" method="POST" action="{% url 'users:logout' %}">
-                            {% csrf_token %}
-                            <button type="submit" class="btn text-muted border-0 p-0">
-                                    {% bs_icon 'box-arrow-left' extra_classes='me-1' %}
-                                    Выйти
-                            </button>
-                        </form>
-                            </li>
-                        {% else %}
-                        <li class="nav-item">
-                            <a class="nav-link" href="{% url 'users:login' %}">
-                            {% bs_icon 'door-closed' extra_classes='me-1' %}
-                            Войти
+                            <a
+                                class="nav-link {% if request.resolver_match.url_name == 'home_page' %}active{% endif %}"
+                                href="{% url 'blog:home_page' %}"
+                            >
+                                {% bs_icon 'house' extra_classes='me-1' %}Главная
                             </a>
                         </li>
+
                         <li class="nav-item">
-                            <a class="nav-link" href="{% url 'users:register' %}">
-                            {% bs_icon 'person-add' extra_classes='me-1' %}
-                            Регистрация
+                            <a
+                                class="nav-link {% if request.resolver_match.url_name == 'post_list' %}active{% endif %}"
+                                href="{% url 'blog:post_list' %}"
+                            >
+                                {% bs_icon 'file-richtext' extra_classes='me-1' %}Посты
+                            </a>
+                        </li>
+
+                        <li class="nav-item">
+                            <a
+                                class="nav-link {% if request.resolver_match.url_name == 'post_add' %}active{% endif %}"
+                                href="{% url 'blog:post_add' %}"
+                            >
+                                {% bs_icon 'plus-square-dotted' extra_classes='me-1' %}Добавить пост
+                            </a>
+                        </li>
+                    </ul>
+
+                    <ul class="navbar-nav">
+                        {% if request.user.is_authenticated %}
+
+                        <li class="nav-item">
+                            <a
+                                class="nav-link {% if request.resolver_match.url_name == 'profile' %}active{% endif %}"
+                                href="{% url 'users:profile' %}"
+                            >
+                                {% bs_icon 'person' extra_classes='me-1' %}
+                                {{ request.user }}
+                            </a>
+                        </li>
+
+                        <li class="nav-item">
+                            <form class="nav-link" method="POST" action="{% url 'users:logout' %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn text-muted border-0 p-0">
+                                        {% bs_icon 'box-arrow-left' extra_classes='me-1' %}
+                                        Выйти
+                                </button>
+                            </form>
+                        </li>
+
+                        {% else %}
+                        <li class="nav-item">
+                            <a
+                                class="nav-link {% if request.resolver_match.url_name == 'login' %}active{% endif %}"
+                                href="{% url 'users:login' %}"
+                            >
+                                {% bs_icon 'door-closed' extra_classes='me-1' %}
+                                Войти
+                            </a>
+                        </li>
+
+                        <li class="nav-item">
+                            <a
+                                class="nav-link {% if request.resolver_match.url_name == 'register' %}active{% endif %}"
+                                href="{% url 'users:register' %}"
+                            >
+                                {% bs_icon 'person-add' extra_classes='me-1' %}
+                                Регистрация
                             </a>
                         </li>
                         {% endif %}
@@ -77,10 +110,12 @@
             </div>
         </nav>
     </header>
+
     <main>{% block page_content %}{% endblock page_content %}</main>
     <footer>&copy; Все права защищены 2026</footer>
     <button id="scrollToTopBtn" class="scroll-to-top disabled">
     {% bs_icon 'arrow-up' size="25px" %}
     </button>   
+
 </body>
 </html>
