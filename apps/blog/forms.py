@@ -10,13 +10,16 @@ class PostForm(forms.ModelForm):
     class Meta:
         model = Post
 
-        fields = ['title', 'category', 'text','image']
+        fields = ['title', 'category','tags', 'text','image']
         widgets = {
         'title': forms.TextInput(attrs={
             'placeholder': 'Максимальная длина 200 символов',
             'class': 'form-control',
         }),
         'category': forms.Select(attrs={
+            'class': 'form-control',
+        }),
+        'tags': forms.SelectMultiple(attrs={
             'class': 'form-control',
         }),
         'text': forms.Textarea(attrs={
@@ -30,11 +33,17 @@ class PostForm(forms.ModelForm):
     }
 
     labels = {
+        'tags': 'Теги:',
         'title': 'Заголовок поста:',
         'text': 'Текст поста:',
         'category': 'Категория поста:',
         'image': 'Картинка поста:',
         
+    }
+
+    help_texts = {
+    'category': '* - можно выбрать только одну категорию',
+    'tags': '* - можно выбрать несколько тегов',
     }
 
     def __init__(self, *args, **kwargs):
