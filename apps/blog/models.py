@@ -49,6 +49,11 @@ class Post(models.Model):
 
 
     def get_absolute_url(self):
+        return reverse('blog:category_posts', kwargs={'category_slug': self.slug})
+
+
+
+    def get_absolute_url(self):
         # return f"/posts/{self.slug}/"
         # return reverse('blog:post_detail', args=[self.slug])
         return reverse('blog:post_detail', kwargs={'post_slug': self.slug})

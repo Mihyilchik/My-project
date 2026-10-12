@@ -6,7 +6,7 @@
         </a>
     </h2>
 
-    <p>Категория: <a href="{% url 'blog:category_posts' post.category.slug %}">{{ post.category }}</a></p>
+    <p>Категория: <a href="{{ post.category.get_absolute_url }}">{{ post.category }}</a></p>
     <p>Текст поста: {{ post.text }}</p>
 
     {% if post.image %}
