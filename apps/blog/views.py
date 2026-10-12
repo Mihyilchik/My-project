@@ -13,16 +13,19 @@ def home_page_view(request):
 
 def post_list_view(request):
     posts = Post.objects.filter(status='published')
-    return render(request, template_name='blog/pages/post_list.html', context={'posts': posts})
+    categories = Category.objects.all()
+    return render(request, template_name='blog/pages/post_list.html', context={'posts': posts, 'categories': categories})
 
 
 def category_posts_view(request, category_slug):
     category = get_object_or_404(Category, slug=category_slug)
     posts = category.posts.filter(status='published')
+    categories = Category.objects.all()
     
     context = {
         'category': category,
-        'posts': posts
+        'posts': posts,
+        'categories': categories
     }
     return render(request, 'blog/pages/category_posts.html', context)
 

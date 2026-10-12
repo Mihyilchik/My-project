@@ -4,6 +4,7 @@ from django.contrib.auth.models import User
 from django.contrib.auth import get_user_model
 from django.utils.text import slugify
 from unidecode import unidecode
+from django.urls import reverse
 User = get_user_model()
 
 
@@ -33,11 +34,26 @@ class Post(models.Model):
     )
     status = models.CharField(choices=STATUS_CHOICES, default='draft', verbose_name="Статус")
 
+
+
     class Meta:
         ordering = ['-created_at']
         verbose_name = 'пост'
         verbose_name_plural = 'посты'
 
+
+    def get_absolute_url(self):
+        # return f"/posts/{self.slug}/"
+        # return reverse('blog:post_detail', args=[self.slug])
+        return reverse('blog:post_detail', kwargs={'post_slug': self.slug})
+
+
+    def get_absolute_url(self):
+        # return f"/posts/{self.slug}/"
+        # return reverse('blog:post_detail', args=[self.slug])
+        return reverse('blog:post_detail', kwargs={'post_slug': self.slug})
+    
+    
     def save(self, *args, **kwargs):
         if not self.slug:
             self.slug = slugify(unidecode(self.title))
@@ -46,6 +62,7 @@ class Post(models.Model):
 
     def __str__(self):
         return self.title
+
 
 
 class Product(models.Model):
@@ -63,13 +80,17 @@ class Product(models.Model):
     status = models.CharField(max_length=20, choices=PRODUCT_STATUS_CHOICES, default='pending', verbose_name="Статус")
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Дата добавления")
 
+
+
     class Meta:
         ordering = ['-created_at']
         verbose_name = 'товар'
         verbose_name_plural = 'товары'
 
+
     def __str__(self):
         return self.title
+
 
     def clean(self):
         if self.title and len(self.title.strip()) < 6:
@@ -78,19 +99,23 @@ class Product(models.Model):
             raise ValidationError({'price': "Цена должна быть строго больше 0."})
 
 
+
 class Category(models.Model):
     name = models.CharField(max_length=50, verbose_name='Название')
     slug = models.SlugField(max_length=50, unique=True, editable=False)
+
 
     class Meta:
         verbose_name = 'категория'
         verbose_name_plural = "категории"
         # db_table = "blog_categories"
 
+
     def save(self, *args, **kwargs):
         if not self.slug:
             self.slug = slugify(unidecode(self.name))
         super().save(*args, **kwargs)
+
 
     def __str__(self):
         return self.name

@@ -6,13 +6,38 @@
 {% endblock page_title %}
 
 {% block styles %}
+    <link rel="stylesheet" href="{% static 'blog/css/pages/post_list.css' %}">
     <link rel="stylesheet" href="{% static 'blog/css/includes/post_container.css' %}">
 {% endblock styles %}
 
 {% block page_content %}
     <a href="javascript:history.back()">&larr; Назад</a>
-    <h1>Посты в категории: {{ category }}</h1>
 
+    <!-- Новый блок выбора категорий (точно такой же, как на главной) -->
+    <div class="d-flex align-items-center gap-4 my-3">
+        <h1 class="mb-0">Все посты:</h1>
+        
+        <nav class="nav border-0">
+            <!-- Ссылка "Все" на этой странице становится обычной серой ссылкой -->
+            <a class="nav-link text-secondary px-3 pb-2" href="{% url 'blog:post_list' %}">Все</a>
+            
+            {% for cat in categories %}
+                <!-- Если id категории из цикла совпадает с текущей выбранной, мы её подчёркиваем -->
+                {% if cat.id == category.id %}
+                    <a class="nav-link link-primary border-bottom border-primary border-2 px-3 pb-2 fw-semibold" href="{% url 'blog:category_posts' category_slug=cat.slug %}">
+                        {{ cat.name }}
+                    </a>
+                {% else %}
+                    <!-- Остальные категории выводим просто серым текстом без линий -->
+                    <a class="nav-link px-3 pb-2 text-secondary" href="{% url 'blog:category_posts' category_slug=cat.slug %}">
+                        {{ cat.name }}
+                    </a>
+                {% endif %}
+            {% endfor %}
+        </nav>
+    </div>
+
+    {# Отображение постов #}
     {% if posts %}
         {% for post in posts %}
             {% include 'blog/includes/post_container.html' %}

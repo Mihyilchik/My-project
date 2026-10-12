@@ -11,7 +11,19 @@
 {% endblock styles %}
 
 {% block page_content %}
-    <h1>Все посты:</h1>
+    <!-- Блок выбора категорий -->
+    <div class="d-flex align-items-center gap-4 my-3">
+        <h1 class="mb-0">Все посты:</h1>
+        
+        <nav class="nav border-0">
+            <a class="nav-link link-primary border-bottom border-primary border-2 px-3 pb-2 fw-semibold" href="{% url 'blog:post_list' %}">Все</a>
+            {% for cat in categories %}
+                <a class="nav-link link-muted px-3 pb-2 text-secondary" href="{% url 'blog:category_posts' category_slug=cat.slug %}">
+                    {{ cat.name }}
+                </a>
+            {% endfor %}
+        </nav>
+    </div>
 
     {# Отображение постов #}
     {% if posts %}
@@ -19,6 +31,6 @@
             {% include 'blog/includes/post_container.html' %}
         {% endfor %}
     {% else %}
-        <p>Постов ещё нет. Загляните позже!</p>
+        <p>Постов еще нет. Загляните позже!</p>
     {% endif %}
 {% endblock page_content %}
