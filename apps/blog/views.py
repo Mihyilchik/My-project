@@ -7,8 +7,8 @@ from django.http import Http404
 
 
 def home_page_view(request):
-    products = Product.objects.all()
-    return render(request, template_name='blog/pages/index.html', context={'products': products})
+    products = Product.objects.filter(status='published')
+    return render(request, 'blog/pages/index.html', context={'products': products})
 
 
 def post_list_view(request):
@@ -90,7 +90,7 @@ def product_edit_view(request, product_id):
     }
     
     if request.method == "POST":
-        form = ProductForm(request.POST, request.FILES or None, instance=product)
+        form = ProductForm(request.POST or None, request.FILES or None, instance=product)
         if form.is_valid():
             form.save()
             return redirect('blog:home_page')
@@ -126,3 +126,27 @@ def product_remove_view(request, product_id):
         raise Http404("Вы не можете удалить этот товар, так как вы не являетесь его владельцем.")
     product.delete()
     return redirect('blog:home_page')
+
+
+@login_required
+def product_add_view(request):
+    form = ProductForm(request.POST or None, request.FILES or None)
+    
+    if request.method == "POST":
+        if form.is_valid():
+            product = form.save(commit=False)
+            product.owner = request.user 
+            product.status = 'pending' 
+            product.save()
+            return redirect('blog:home_page')
+            
+    return render(
+        request,
+        'blog/pages/post_form.html',
+        {
+            "form": form,
+            "title": "Добавить товар",
+            "h1": "Новый товар",
+            "submit_button_text": "Отправить на модерацию",
+        }
+    )

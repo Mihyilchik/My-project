@@ -49,23 +49,34 @@ class Post(models.Model):
 
 
 class Product(models.Model):
+    PRODUCT_STATUS_CHOICES = (
+        ('pending', 'На проверке'),
+        ('published', 'Опубликовано'),
+        ('rejected', 'Отклонено'),
+    )
+
     owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name='products', verbose_name="Владелец")
     title = models.CharField(max_length=200, verbose_name="Название")
     description = models.TextField(verbose_name="Описание")
     price = models.DecimalField(max_digits=10, decimal_places=2, verbose_name="Цена")
+    image = models.ImageField(upload_to='product_images/', null=True, blank=True, verbose_name="Картинка товара")
+    status = models.CharField(max_length=20, choices=PRODUCT_STATUS_CHOICES, default='pending', verbose_name="Статус")
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Дата добавления")
 
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = 'товар'
+        verbose_name_plural = 'товары'
 
     def __str__(self):
         return self.title
 
-
     def clean(self):
         if self.title and len(self.title.strip()) < 6:
-            raise ValidationError({'title': 'Название товара должно содержать минимум 6 символов.'})
-        
+            raise ValidationError({'title': "Название товара должно содержать минимум 6 символов."})
         if self.price is None or self.price <= 0:
-            raise ValidationError({'price': 'Цена должна быть строго больше 0.'})
+            raise ValidationError({'price': "Цена должна быть строго больше 0."})
+
 
 class Category(models.Model):
     name = models.CharField(max_length=50, verbose_name='Название')

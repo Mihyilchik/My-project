@@ -54,28 +54,35 @@ class PostForm(forms.ModelForm):
         return title
 
 
-# НОВАЯ ФОРМА ДЛЯ ТОВАРОВ (которую мы добавили)
+# НОВАЯ ФОРМА ДЛЯ ТОВАРОВ
 class ProductForm(forms.ModelForm):
     class Meta:
         model = Product
-        fields = ['title', 'description', 'price']
+        fields = ['title', 'description', 'price', 'image']
         
         widgets = {
             'title': forms.TextInput(attrs={
-                'placeholder': "Введите название товара"
+                'placeholder': 'Введите название товара',
+                'class': 'form-control',
             }),
             'description': forms.Textarea(attrs={
                 'rows': 4,
                 'cols': 20,
-                'placeholder': "Введите описание товара"
+                'placeholder': 'Введите описание товара',
+                'class': 'form-control',
             }),
             'price': forms.NumberInput(attrs={
-                'placeholder': "0.00"
-            })
+                'placeholder': '0.00',
+                'class': 'form-control',
+            }),
+            'image': forms.FileInput(attrs={
+                'class': 'form-control',
+            }),
         }
-        
+
         labels = {
             'title': 'Название товара:',
             'description': 'Описание товара:',
-            'price': 'Цена (руб.):'
+            'price': 'Цена (руб.):',
+            'image': 'Картинка товара:',
         }
