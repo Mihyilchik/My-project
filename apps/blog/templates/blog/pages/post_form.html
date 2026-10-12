@@ -12,7 +12,11 @@
 
         {% for field in form %}
             <div>
-                {{ field.label_tag }}
+                {% if field.name == 'image' %}
+                    <label for="{{ field.id_for_label }}">Поделитесь фото:</label>
+                {% else %}
+                    {{ field.label_tag }}
+                {% endif %}
                 {{ field }}
                 {{ field.errors }}
             </div>

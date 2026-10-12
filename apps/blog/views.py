@@ -1,5 +1,5 @@
 from django.shortcuts import get_object_or_404, redirect, render
-from .models import Post, Product
+from .models import Category, Post, Product
 from .forms import PostForm, ProductForm
 from django.contrib.auth.decorators import login_required
 from django.http import Http404
@@ -14,6 +14,17 @@ def home_page_view(request):
 def post_list_view(request):
     posts = Post.objects.filter(status='published')
     return render(request, template_name='blog/pages/post_list.html', context={'posts': posts})
+
+
+def category_posts_view(request, category_slug):
+    category = get_object_or_404(Category, slug=category_slug)
+    posts = category.posts.filter(status='published')
+    
+    context = {
+        'category': category,
+        'posts': posts
+    }
+    return render(request, 'blog/pages/category_posts.html', context)
 
 
 def index(request):

@@ -5,6 +5,7 @@
         {{ post.title }}
         </a>
     </h2>
+    <p>Категория: <a href="{% url 'blog:category_posts' post.category.slug %}">{{ post.category }}</a></p>
     <p>Текст поста: {{ post.text }}</p>
     {% if post.image %}
     <div style="margin-top: 10px; margin-bottom: 10px;">

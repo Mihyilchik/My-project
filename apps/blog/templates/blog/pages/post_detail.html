@@ -14,11 +14,15 @@
     {% if request.user == post.author %}
         Статус: {{ post.get_status_display }}
     {% endif %}
+
+    <p>Категория: <a href="{% url 'blog:category_posts' post.category.slug %}">{{ post.category }}</a></p>
+
     {% if post.image %}
     <div style="margin-top: 15px; margin-bottom: 15px;">
         <img src="{{ post.image.url }}" alt="{{ post.title }}" style="max-width: 100%; max-height: 500px; object-fit: contain; display: block; border-radius: 8px;">
     </div>
 {% endif %}
+
     <p>{{ post.created_at|date:"d.m.Y H:i" }}</p>
     <p>
         Статус: 
@@ -35,6 +39,7 @@
             {{ post.author }}
         <a>
     </p>
+
     {% if request.user == post.author %}
         <a href="{% url 'blog:post_edit' post_slug=post.slug %}">Редактировать</a>
         <a href="{% url 'blog:post_remove' post_slug=post.slug %}">Удалить</a>

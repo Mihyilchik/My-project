@@ -1,0 +1,23 @@
+{% extends 'blog/base.html' %}
+{% load static %}
+
+{% block page_title %}
+    CryBloga | Посты в категории {{ category }}
+{% endblock page_title %}
+
+{% block styles %}
+    <link rel="stylesheet" href="{% static 'blog/css/includes/post_container.css' %}">
+{% endblock styles %}
+
+{% block page_content %}
+    <a href="javascript:history.back()">&larr; Назад</a>
+    <h1>Посты в категории: {{ category }}</h1>
+
+    {% if posts %}
+        {% for post in posts %}
+            {% include 'blog/includes/post_container.html' %}
+        {% endfor %}
+    {% else %}
+        <p>В этой категории пока нет постов.</p>
+    {% endif %}
+{% endblock page_content %}
