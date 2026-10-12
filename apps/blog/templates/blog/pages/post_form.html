@@ -4,12 +4,28 @@
     CryBloga | {{ title }}
 {% endblock page_title %}
 
+{% block styles %}
+    <style>
+        /* Стилизуем стандартный класс ошибок Django напрямую */
+        .errorlist {
+            list-style-type: none !important; /* Убираем черную точку */
+            padding: 0 !important;
+            margin: 5px 0 15px 0 !important;
+        }
+        .errorlist li {
+            color: #d9534f !important; /* Делаем мягкий кораллово-красный цвет */
+            font-size: 0.9em !important;
+            font-weight: 500 !important;
+        }
+    </style>
+{% endblock styles %}
+
 {% block page_content %}
     <h1>{{ h1 }}</h1>
 
     <form method="POST" enctype="multipart/form-data" novalidate>
         {% csrf_token %}
-
+        
         {% for field in form %}
             <div>
                 {% if field.name == 'image' %}
