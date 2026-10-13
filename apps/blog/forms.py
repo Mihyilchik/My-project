@@ -7,19 +7,25 @@ from .models import Post, Product
 
 
 class PostForm(forms.ModelForm):
+    tags_input = forms.CharField(
+        required=False,
+        widget=forms.TextInput(attrs={
+        'class': 'form-control',
+        'placeholder': 'ⓘ Введите теги через запятую (с пробелом)'
+        }),
+        label="Теги",
+        help_text="- можно указать несколько тегов",
+    )
     class Meta:
         model = Post
 
-        fields = ['title', 'category','tags', 'text','image']
+        fields = ['title', 'category','tags_input', 'text','image']
         widgets = {
         'title': forms.TextInput(attrs={
-            'placeholder': 'Максимальная длина 200 символов',
+            'placeholder': 'ⓘ Максимальная длина 200 символов',
             'class': 'form-control',
         }),
         'category': forms.Select(attrs={
-            'class': 'form-control',
-        }),
-        'tags': forms.SelectMultiple(attrs={
             'class': 'form-control',
         }),
         'text': forms.Textarea(attrs={
@@ -33,7 +39,6 @@ class PostForm(forms.ModelForm):
     }
 
     labels = {
-        'tags': 'Теги:',
         'title': 'Заголовок поста:',
         'text': 'Текст поста:',
         'category': 'Категория поста:',
@@ -43,7 +48,6 @@ class PostForm(forms.ModelForm):
 
     help_texts = {
     'category': '* - можно выбрать только одну категорию',
-    'tags': '* - можно выбрать несколько тегов',
     }
 
     def __init__(self, *args, **kwargs):
@@ -62,6 +66,15 @@ class PostForm(forms.ModelForm):
             raise ValidationError("Пост с таким заголовком уже существует")
             
         return title
+
+
+def clean_tags_input(self):
+    tag_names = [
+        tag_name.strip().lower()
+        for tag_name in self.cleaned_data.get('tags_input').split(',')
+        if tag_name.strip()
+    ]
+    return tag_names
 
 
 # НОВАЯ ФОРМА ДЛЯ ТОВАРОВ

@@ -5,19 +5,30 @@
 {% endblock page_title %}
 
 {% block styles %}
-    <style>
-        /* Стилизуем стандартный класс ошибок Django напрямую */
-        .errorlist {
-            list-style-type: none !important; /* Убираем черную точку */
-            padding: 0 !important;
-            margin: 5px 0 15px 0 !important;
+<style>
+    .errorlist {
+        list-style-type: none !important;
+        padding: 0 !important;
+        margin: 5px 0 15px 0 !important;
+    }
+    .errorlist li {
+        color: #d9534f !important;
+        font-size: 0.9em !important;
+        font-weight: 500 !important;
+    }
+    select {
+            color: #212529;
         }
-        .errorlist li {
-            color: #d9534f !important; /* Делаем мягкий кораллово-красный цвет */
-            font-size: 0.9em !important;
-            font-weight: 500 !important;
+        select:has(option:first-child:checked) {
+            color: #6c757d;
         }
-    </style>
+        select option {
+            color: #212529;
+        }
+        select option:first-child {
+            color: #6c757d;
+        }
+</style>
 {% endblock styles %}
 
 {% block page_content %}

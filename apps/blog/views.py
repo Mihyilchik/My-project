@@ -61,7 +61,12 @@ def post_add_view(request):
             post = form.save(commit=False)
             post.author = request.user
             post.save()
-            form.save_m2m()
+
+            tag_names = form.cleaned_data.get('tags_input')
+            for tag_name in tag_names:
+                tag, _ = Tag.objects.get_or_create(name=tag_name)
+                post.tags.add(tag)
+
             return redirect('blog:post_detail', post_slug=post.slug)
 
     return render(
@@ -92,6 +97,15 @@ def post_edit_view(request, post_slug):
         form = PostForm(request.POST, request.FILES or None, instance=post)
         if form.is_valid():
             form.save()
+
+            post.tags.clear()
+            tags_string = form.cleaned_data.get('tags_input')
+            if tags_string:
+                tag_names = [t.strip().lower() for t in tags_string.split(',') if t.strip()]
+                for tag_name in tag_names:
+                    tag, _ = Tag.objects.get_or_create(name=tag_name)
+                    post.tags.add(tag)
+
             return redirect('blog:post_detail', post_slug=post.slug)
     else:
         form = PostForm(instance=post)
@@ -118,10 +132,18 @@ def product_edit_view(request, product_id):
     if request.method == "POST":
         form = ProductForm(request.POST or None, request.FILES or None, instance=product)
         if form.is_valid():
-            form.save()
+            product = form.save()
+            tags_string = form.cleaned_data.get('tags_input')
+            if tags_string:
+                tag_names = [t.strip().lower() for t in tags_string.split(',') if t.strip()]
+                for tag_name in tag_names:
+                    tag, _ = Tag.objects.get_or_create(name=tag_name)
+                    product.tags.add(tag)
+            
             return redirect('blog:home_page')
     else:
-        form = ProductForm(instance=product)
+        existing_tags = " ".join(tag.name for tag in product.tags.all())
+        form = ProductForm(instance=product, initial={'tags_input': existing_tags})
         
     context = {
         "form": form,
@@ -155,15 +177,24 @@ def product_remove_view(request, product_id):
 
 
 @login_required
-def product_add_view(request):
-    form = ProductForm(request.POST or None, request.FILES or None)
+def post_add_view(request):
+    form = PostForm(request.POST or None, request.FILES or None)
     
     if request.method == "POST":
         if form.is_valid():
-            product = form.save(commit=False)
-            product.owner = request.user 
-            product.status = 'pending' 
-            product.save()
+            post = form.save(commit=False)
+            # ИСПРАВЛЕНО: Привязываем автора к правильному полю модели Post
+            post.author = request.user  
+            post.status = 'pending'
+            post.save()
+
+            tags_string = form.cleaned_data.get('tags_input')
+            if tags_string:
+                tag_names = [t.strip().lower() for t in tags_string.split(',') if t.strip()]
+                for tag_name in tag_names:
+                    tag, _ = Tag.objects.get_or_create(name=tag_name)
+                    post.tags.add(tag)
+            
             return redirect('blog:home_page')
             
     return render(
@@ -171,8 +202,8 @@ def product_add_view(request):
         'blog/pages/post_form.html',
         {
             "form": form,
-            "title": "Добавить товар",
-            "h1": "Новый товар",
+            "title": "Добавить пост",
+            "h1": "Новый post",
             "submit_button_text": "Отправить на модерацию",
         }
     )

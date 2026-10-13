@@ -84,9 +84,19 @@ class Tag(models.Model):
         return reverse('blog:tag_posts', kwargs={'tag_slug': self.slug})
 
     def save(self, *args, **kwargs):
-        if not self.slug:
-            self.slug = slugify(unidecode(self.name))
-        super().save(*args, **kwargs)
+            if not self.slug:
+                import uuid
+                slug_candidate = slugify(unidecode(self.name))
+                
+                if not slug_candidate:
+                    slug_candidate = "tag"
+                
+                if Tag.objects.filter(slug=slug_candidate).exists():
+                    slug_candidate = f"{slug_candidate}-{uuid.uuid4().hex[:4]}"
+                    
+                self.slug = slug_candidate
+                
+            super().save(*args, **kwargs)
 
     def __str__(self):
         return f'#{self.name}'
