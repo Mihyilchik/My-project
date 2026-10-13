@@ -27,5 +27,21 @@
         </div>
     {% endif %}
 
-    <small>Дата создания поста: {{ post.created_at|date:"d.m.Y H:i" }}</small>
+    <div style="margin-top: 10px; font-size: 90%;">
+        <!-- Первая строка: Текущий статус (Опубликован или На модерации) -->
+        <p style="margin-bottom: 2px;">
+            {% if post.status == 'published' %}
+                Опубликован: {{ post.updated_at|date:"d.m.Y H:i" }}
+            {% else %}
+                Отправлен на модерацию: {{ post.updated_at|date:"d.m.Y H:i" }}
+            {% endif %}
+        </p>
+
+        <!-- Вторая строка: Показывается ровно под первой строкой только в профиле -->
+        {% if is_profile %}
+            <p style="margin-bottom: 0; opacity: 0.85;">
+                Отправлен на модерацию: {{ post.created_at|date:"d.m.Y H:i" }}
+            </p>
+        {% endif %}
+    </div>
 </div>
