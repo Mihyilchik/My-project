@@ -2,13 +2,23 @@ from django.shortcuts import get_object_or_404, redirect, render
 from .models import Category, Post, Product,  Tag
 from .forms import PostForm, ProductForm
 from django.contrib.auth.decorators import login_required
+from django.views.generic import ListView
 from django.http import Http404
 
 
 
-def home_page_view(request):
-    products = Product.objects.filter(status='published')
-    return render(request, 'blog/pages/index.html', context={'products': products})
+class HomePageView(ListView):
+    model = Product
+    template_name = 'blog/pages/index.html'
+    context_object_name = 'products'
+
+    def get_queryset(self):
+        return Product.objects.filter(status='published')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['categories'] = Category.objects.all()
+        return context
 
 
 def post_list_view(request):
