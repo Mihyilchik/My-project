@@ -21,10 +21,19 @@ class HomePageView(ListView):
         return context
 
 
-def post_list_view(request):
-    posts = Post.objects.filter(status='published')
-    categories = Category.objects.all()
-    return render(request, template_name='blog/pages/post_list.html', context={'posts': posts, 'categories': categories})
+class PostListView(ListView):
+    model = Post
+    template_name = 'blog/pages/post_list.html'
+    context_object_name = 'posts'
+
+    def get_queryset(self):
+        return Post.objects.filter(status='published')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        # Добавляем категории, чтобы они не пропали со страницы списков постов
+        context['categories'] = Category.objects.all()
+        return context
 
 
 def category_posts_view(request, category_slug):
