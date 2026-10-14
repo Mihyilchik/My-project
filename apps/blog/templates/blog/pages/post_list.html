@@ -18,7 +18,7 @@
         <nav class="nav border-0">
             <a class="nav-link link-primary border-bottom border-primary border-2 px-3 pb-2 fw-semibold" href="{% url 'blog:post_list' %}">Все</a>
             {% for cat in categories %}
-                <a class="nav-link link-muted px-3 pb-2 text-secondary" href="{% url 'blog:category_posts' category_slug=cat.slug %}">
+                <a class="nav-link link-muted px-3 pb-2 text-secondary" href="{% url 'blog:category_posts' cat.slug %}">
                     {{ cat.name }}
                 </a>
             {% endfor %}
