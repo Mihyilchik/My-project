@@ -16,12 +16,17 @@
         <h1 class="mb-0">Все посты:</h1>
         
         <nav class="nav border-0">
-            <a class="nav-link link-primary border-bottom border-primary border-2 px-3 pb-2 fw-semibold" href="{% url 'blog:post_list' %}">Все</a>
-            {% for cat in categories %}
-                <a class="nav-link link-muted px-3 pb-2 text-secondary" href="{% url 'blog:category_posts' cat.slug %}">
-                    {{ cat.name }}
-                </a>
-            {% endfor %}
+            <!-- Кнопка "Все" активна (с линией снизу), только если нет тега -->
+            <a class="nav-link text-decoration-none {% if not tag %}link-primary border-bottom border-primary border-2 px-3 pb-2 fw-semibold{% else %}link-muted px-3 pb-2 text-secondary{% endif %}" href="{% url 'blog:post_list' %}">Все</a>
+            
+            <!-- Остальные категории прячем, если мы перешли по тегу -->
+            {% if not tag %}
+                {% for cat in categories %}
+                    <a class="nav-link link-muted px-3 pb-2 text-secondary" href="{% url 'blog:category_posts' cat.slug %}">
+                        {{ cat.name }}
+                    </a>
+                {% endfor %}
+            {% endif %}
         </nav>
     </div>
 

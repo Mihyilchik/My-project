@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Post, Category, ProductCategory, Product, Tag, Manufacturer
+from .models import Post, Category, ProductCategory, Product, Tag, Manufacturer, ProductTag
 
 @admin.register(Category)
 class CategoryAdmin(admin.ModelAdmin):
@@ -19,6 +19,14 @@ class ProductAdmin(admin.ModelAdmin):
     list_display = ('title', 'price', 'category', 'manufacturer', 'status', 'created_at')
     list_filter = ('status', 'category', 'manufacturer')
     search_fields = ('title', 'description')
+    filter_horizontal = ('tags',)
+
+@admin.register(Tag)
+class TagAdmin(admin.ModelAdmin):
+    list_display = ('name', 'slug')
+
+@admin.register(ProductTag)
+class ProductTagAdmin(admin.ModelAdmin):
+    list_display = ('name', 'slug')
 
 admin.site.register(Post)
-admin.site.register(Tag)

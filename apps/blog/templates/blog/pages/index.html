@@ -11,14 +11,25 @@
     <div class="mb-5">
         <h5 class="text-muted mb-3">Категории товаров:</h5>
         <nav class="nav nav-pills border-bottom pb-3 gap-2">
-            <a class="nav-link {% if not current_category_slug %}active bg-primary{% else %}bg-light text-dark border{% endif %}" href="{% url 'blog:home_page' %}">Все товары</a>
-            {% for cat in product_categories %}
-                <a class="nav-link {% if current_category_slug == cat.slug %}active bg-primary{% else %}bg-light text-dark border{% endif %}" href="{% url 'blog:product_category_posts' cat.slug %}">{{ cat.name }}</a>
-            {% endfor %}
+            <!-- Кнопка "Все товары" активна, только если не выбран тег и не выбрана категория -->
+            <a class="nav-link {% if not current_category_slug and not current_tag %}active bg-primary{% else %}bg-light text-dark border{% endif %}" href="{% url 'blog:home_page' %}">Все товары</a>
+            
+            <!-- Остальные категории показываем только тогда, когда мы НЕ фильтруем по тегу -->
+            {% if not current_tag %}
+                {% for cat in product_categories %}
+                    <a class="nav-link {% if current_category_slug == cat.slug %}active bg-primary{% else %}bg-light text-dark border{% endif %}" href="{% url 'blog:product_category_posts' cat.slug %}">{{ cat.name }}</a>
+                {% endfor %}
+            {% endif %}
         </nav>
     </div>
 
-    <h2 class="mb-4">Список товаров</h2>
+    <!-- Динамический заголовок: если выбран тег, пишем его имя -->
+    {% if current_tag %}
+        <h2 class="mb-4">Товары по тегу: {{ current_tag.name }}</h2>
+    {% else %}
+        <h2 class="mb-4">Список товаров</h2>
+    {% endif %}
+
     <div class="row row-cols-1 row-cols-md-3 g-4">
         {% for product in products %}
             <div class="col">
@@ -44,7 +55,13 @@
                         <p class="card-text text-muted flex-grow-1" style="font-size: 0.95rem;">
                             {{ product.description }}
                         </p>
-
+                        {% if product.tags.all %}
+                            <div class="mb-3">
+                                {% for tag in product.tags.all %}
+                                    <a href="{% url 'blog:product_tag_posts' tag.slug %}" class="badge bg-light text-dark border text-decoration-none me-1">#{{ tag.name }}</a>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
                         <div class="border-top pt-3 mt-2" style="font-size: 0.85rem;">
                             <p class="mb-1 text-secondary">
                                 <strong>Продавец:</strong> {{ product.owner.username }}
@@ -76,7 +93,7 @@
             </div>
         {% empty %}
             <div class="col-12">
-                <p class="text-muted">Товары в этой категории пока не добавлены.</p>
+                <p class="text-muted">Товары в этой категории или с таким тегом пока не добавлены.</p>
             </div>
         {% endfor %}
     </div>

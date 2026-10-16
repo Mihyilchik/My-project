@@ -77,15 +77,29 @@ def clean_tags_input(self):
     return tag_names
 
 
-# НОВАЯ ФОРМА ДЛЯ ТОВАРОВ
 class ProductForm(forms.ModelForm):
+    tags_input = forms.CharField(
+        required=False,
+        widget=forms.TextInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'Введите теги через запятую (с пробелом)'
+        }),
+        label="Теги",
+        help_text="можно указать несколько тегов"
+    )
+
     class Meta:
         model = Product
-        fields = ['title', 'description', 'price', 'image']
-        
+        fields = ['title', 'category', 'manufacturer', 'tags_input', 'description', 'price', 'image']
         widgets = {
             'title': forms.TextInput(attrs={
                 'placeholder': 'Введите название товара',
+                'class': 'form-control',
+            }),
+            'category': forms.Select(attrs={
+                'class': 'form-control',
+            }),
+            'manufacturer': forms.Select(attrs={
                 'class': 'form-control',
             }),
             'description': forms.Textarea(attrs={
@@ -102,9 +116,10 @@ class ProductForm(forms.ModelForm):
                 'class': 'form-control',
             }),
         }
-
         labels = {
             'title': 'Название товара:',
+            'category': 'Категория товара:',
+            'manufacturer': 'Производитель:',
             'description': 'Описание товара:',
             'price': 'Цена (руб.):',
             'image': 'Картинка товара:',
