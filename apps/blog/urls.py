@@ -5,6 +5,7 @@ app_name = 'blog'
 
 urlpatterns = [
     path('', views.HomePageView.as_view(), name="home_page"),
+    path('products/category/<slug:category_slug>/', views.HomePageView.as_view(), name="product_category_posts"),
     path('posts/', views.PostListView.as_view(), name="post_list"),
     path('posts/category/<slug:category_slug>/', views.CategoryPostsView.as_view(), name="category_posts"),
     path('posts/tag/<slug:tag_slug>/', views.TagPostsView.as_view(), name="tag_posts"),

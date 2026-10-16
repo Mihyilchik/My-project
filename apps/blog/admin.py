@@ -1,7 +1,24 @@
 from django.contrib import admin
-from .models import Post, Category, Product, Tag
+from .models import Post, Category, ProductCategory, Product, Tag, Manufacturer
+
+@admin.register(Category)
+class CategoryAdmin(admin.ModelAdmin):
+    list_display = ('name', 'slug')
+
+@admin.register(ProductCategory)
+class ProductCategoryAdmin(admin.ModelAdmin):
+    list_display = ('name', 'slug')
+
+@admin.register(Manufacturer)
+class ManufacturerAdmin(admin.ModelAdmin):
+    list_display = ('name', 'country', 'website')
+    search_fields = ('name', 'country')
+
+@admin.register(Product)
+class ProductAdmin(admin.ModelAdmin):
+    list_display = ('title', 'price', 'category', 'manufacturer', 'status', 'created_at')
+    list_filter = ('status', 'category', 'manufacturer')
+    search_fields = ('title', 'description')
 
 admin.site.register(Post)
-admin.site.register(Category)
-admin.site.register(Product)
 admin.site.register(Tag)

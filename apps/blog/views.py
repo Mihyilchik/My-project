@@ -1,10 +1,11 @@
-from django.shortcuts import get_object_or_404, redirect, render
-from .models import Category, Post, Product, Tag
+from django.shortcuts import get_object_or_404, redirect, render 
+from .models import Category, Post, Product, Tag, ProductCategory
 from .forms import PostForm, ProductForm
 from django.db.models import Q
 from django.views.generic import ListView, DetailView, CreateView
 from django.http import Http404
 from django.contrib.auth.mixins import LoginRequiredMixin
+
 
 
 class HomePageView(ListView):
@@ -13,13 +14,17 @@ class HomePageView(ListView):
     context_object_name = 'products'
 
     def get_queryset(self):
+        category_slug = self.kwargs.get('category_slug')
+        if category_slug:
+            category = get_object_or_404(ProductCategory, slug=category_slug)
+            return Product.objects.filter(status='published', category=category)
         return Product.objects.filter(status='published')
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['categories'] = Category.objects.all()
+        context['product_categories'] = ProductCategory.objects.all() 
+        context['current_category_slug'] = self.kwargs.get('category_slug') 
         return context
-
 
 class PostListView(ListView):
     model = Post

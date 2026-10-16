@@ -1,9 +1,7 @@
-<div class="post-container">
+<div class="p-4 mb-3 border rounded-3 bg-white shadow-sm text-dark">
     <h2>
         Заголовок поста:
-        <a href="{{ post.get_absolute_url }}">
-        {{ post.title }}
-        </a>
+        <a href="{{ post.get_absolute_url }}">{{ post.title }}</a>
     </h2>
 
     <p>Категория: <a href="{% url 'blog:category_posts' post.category.slug %}">{{ post.category }}</a></p>

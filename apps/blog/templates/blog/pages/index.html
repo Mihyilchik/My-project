@@ -1,41 +1,84 @@
-{% extends "blog/base.html" %}
+{% extends 'blog/base.html' %}
 
 {% block page_title %}
-    CryBloga
+    CryBloga | Главная
 {% endblock page_title %}
 
 {% block page_content %}
-    <h1>Главная страница</h1>
+<div class="container my-4">
+    <h1 class="mb-4">Главная страница</h1>
+    
+    <div class="mb-5">
+        <h5 class="text-muted mb-3">Категории товаров:</h5>
+        <nav class="nav nav-pills border-bottom pb-3 gap-2">
+            <a class="nav-link {% if not current_category_slug %}active bg-primary{% else %}bg-light text-dark border{% endif %}" href="{% url 'blog:home_page' %}">Все товары</a>
+            {% for cat in product_categories %}
+                <a class="nav-link {% if current_category_slug == cat.slug %}active bg-primary{% else %}bg-light text-dark border{% endif %}" href="{% url 'blog:product_category_posts' cat.slug %}">{{ cat.name }}</a>
+            {% endfor %}
+        </nav>
+    </div>
 
-    {% comment %} Блок с товарами {% endcomment %}
-    <h2>Список товаров</h2>
-    <div class="product-list">
+    <h2 class="mb-4">Список товаров</h2>
+    <div class="row row-cols-1 row-cols-md-3 g-4">
         {% for product in products %}
-            <div class="product-item" style="border: 1px solid #ccc; margin-bottom: 10px; padding: 10px; border-radius: 5px;">
-                <h3>{{ product.title }}</h3>
-                
-                <!-- БЛОК С КАРТИНКОЙ ТОВАРА -->
-                {% if product.image %}
-                    <div style="margin-bottom: 10px;">
-                        <img src="{{ product.image.url }}" alt="{{ product.title }}" style="max-width: 100%; max-height: 250px; border-radius: 4px; object-fit: cover;">
-                    </div>
-                {% endif %}
-
-                <p>{{ product.description }}</p>
-                <p class="text-muted" style="font-size: 0.9rem; color: #6c757d;">
-                    <strong>Продавец:</strong> {{ product.owner.username }}
-                </p>
-                <p><strong>Цена:</strong> {{ product.price }} руб.</p>
-                
-                <div class="product-actions" style="margin-top: 10px;">
-                    {% if product.owner == user %}
-                        <a href="{% url 'blog:product_edit' product.id %}" style="margin-right: 15px; color: #007bff;">Редактировать</a>
-                        <a href="{% url 'blog:product_remove' product.id %}" style="color: #dc3545; text-decoration: none;">Удалить</a>
+            <div class="col">
+                <div class="card h-100 shadow-sm border-0 bg-white rounded-3">
+                    {% if product.image %}
+                        <div class="d-flex align-items-center justify-content-center p-3 bg-light" style="height: 220px; overflow: hidden; border-top-left-radius: 8px; border-top-right-radius: 8px;">
+                            <img src="{{ product.image.url }}" alt="{{ product.title }}" style="max-width: 100%; max-height: 100%; object-fit: contain;">
+                        </div>
+                    {% else %}
+                        <div class="bg-light d-flex align-items-center justify-content-center" style="height: 220px;">
+                            <span class="text-muted">Нет изображения</span>
+                        </div>
                     {% endif %}
+                    
+                    <div class="card-body d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h5 class="card-title mb-0 text-dark fw-bold">{{ product.title }}</h5>
+                            {% if product.category %}
+                                <span class="badge bg-secondary text-white">{{ product.category.name }}</span>
+                            {% endif %}
+                        </div>
+
+                        <p class="card-text text-muted flex-grow-1" style="font-size: 0.95rem;">
+                            {{ product.description }}
+                        </p>
+
+                        <div class="border-top pt-3 mt-2" style="font-size: 0.85rem;">
+                            <p class="mb-1 text-secondary">
+                                <strong>Продавец:</strong> {{ product.owner.username }}
+                            </p>
+                            {% if product.manufacturer %}
+                                <p class="mb-1 text-secondary">
+                                    <strong>Производитель:</strong> {{ product.manufacturer.name }} <span class="text-muted">({{ product.manufacturer.country }})</span>
+                                </p>
+                                {% if product.manufacturer.website %}
+                                    <p class="mb-1 text-secondary">
+                                        <strong>Сайт производителя:</strong> <a href="{{ product.manufacturer.website }}" target="_blank">перейти</a>
+                                    </p>
+                                {% endif %}
+                            {% endif %}
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center mt-3 border-top pt-3">
+                            <span class="fs-5 fw-bold text-success">{{ product.price }} руб.</span>
+                            
+                            <div class="btn-group">
+                                {% if product.owner == user %}
+                                    <a href="{% url 'blog:product_edit' product.id %}" class="btn btn-sm btn-outline-primary">Редактировать</a>
+                                    <a href="{% url 'blog:product_remove' product.id %}" class="btn btn-sm btn-outline-danger">Удалить</a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         {% empty %}
-            <p>Товары пока не добавлены.</p>
+            <div class="col-12">
+                <p class="text-muted">Товары в этой категории пока не добавлены.</p>
+            </div>
         {% endfor %}
     </div>
+</div>
 {% endblock page_content %}

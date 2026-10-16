@@ -31,7 +31,7 @@ class Post(models.Model):
 
     author = models.ForeignKey(
         User,
-        on_delete=models.CASCADE, # Можно указать SET_NULL
+        on_delete=models.CASCADE, 
         related_name='posts'
     )
     status = models.CharField(choices=STATUS_CHOICES, default='draft', verbose_name="Статус")
@@ -103,13 +103,64 @@ class Tag(models.Model):
         return f'#{self.name}'
 
 
+class Category(models.Model):
+    name = models.CharField(max_length=50, verbose_name='Название')
+    slug = models.SlugField(max_length=50, unique=True, editable=False)
+
+    class Meta:
+        verbose_name = 'категория'
+        verbose_name_plural = 'категории'
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            self.slug = slugify(unidecode(self.name))
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.name
+
+    def get_absolute_url(self):
+        return reverse('blog:category_posts', kwargs={'category_slug': self.slug})
+
+
+class Manufacturer(models.Model):
+    name = models.CharField(max_length=150, verbose_name="Название")
+    country = models.CharField(max_length=100, verbose_name="Страна")
+    website = models.URLField(blank=True, null=True, verbose_name="Сайт")
+    description = models.TextField(blank=True, verbose_name="Описание")
+
+    class Meta:
+        verbose_name = 'производитель'
+        verbose_name_plural = 'производители'
+
+    def __str__(self):
+        return self.name
+
+
+class ProductCategory(models.Model):
+    name = models.CharField(max_length=50, verbose_name='Название')
+    slug = models.SlugField(max_length=50, unique=True, editable=False)
+
+    class Meta:
+        verbose_name = 'категория товара'
+        verbose_name_plural = 'категории товаров'
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            self.slug = slugify(unidecode(self.name))
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.name
+
+
 class Product(models.Model):
     PRODUCT_STATUS_CHOICES = (
         ('pending', 'На проверке'),
         ('published', 'Опубликовано'),
         ('rejected', 'Отклонено'),
     )
-
+    
     owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name='products', verbose_name="Владелец")
     title = models.CharField(max_length=200, verbose_name="Название")
     description = models.TextField(verbose_name="Описание")
@@ -118,42 +169,20 @@ class Product(models.Model):
     status = models.CharField(max_length=20, choices=PRODUCT_STATUS_CHOICES, default='pending', verbose_name="Статус")
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Дата добавления")
 
-
+    category = models.ForeignKey(ProductCategory, on_delete=models.SET_NULL, null=True, blank=True, related_name='products', verbose_name="Категория")
+    manufacturer = models.ForeignKey(Manufacturer, on_delete=models.PROTECT, null=True, blank=True, related_name='products', verbose_name="Производитель")
 
     class Meta:
         ordering = ['-created_at']
         verbose_name = 'товар'
         verbose_name_plural = 'товары'
 
-
     def __str__(self):
         return self.title
 
-
     def clean(self):
+        from django.core.exceptions import ValidationError
         if self.title and len(self.title.strip()) < 6:
             raise ValidationError({'title': "Название товара должно содержать минимум 6 символов."})
         if self.price is None or self.price <= 0:
             raise ValidationError({'price': "Цена должна быть строго больше 0."})
-
-
-
-class Category(models.Model):
-    name = models.CharField(max_length=50, verbose_name='Название')
-    slug = models.SlugField(max_length=50, unique=True, editable=False)
-
-
-    class Meta:
-        verbose_name = 'категория'
-        verbose_name_plural = "категории"
-        # db_table = "blog_categories"
-
-
-    def save(self, *args, **kwargs):
-        if not self.slug:
-            self.slug = slugify(unidecode(self.name))
-        super().save(*args, **kwargs)
-
-
-    def __str__(self):
-        return self.name
