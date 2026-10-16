@@ -2,9 +2,10 @@ from django.shortcuts import get_object_or_404, redirect, render
 from .models import Category, Post, Product, Tag
 from .forms import PostForm, ProductForm
 from django.db.models import Q
-from django.views.generic import ListView, DetailView
+from django.views.generic import ListView, DetailView, CreateView
 from django.http import Http404
-from django.contrib.auth.decorators import login_required
+from django.contrib.auth.mixins import LoginRequiredMixin
+
 
 class HomePageView(ListView):
     model = Product
@@ -83,37 +84,33 @@ class PostDetailView(DetailView):
             )
         return Post.objects.filter(status='published')
 
+class PostAddView(LoginRequiredMixin, CreateView):
+    form_class = PostForm
+    template_name = 'blog/pages/post_form.html'
 
-@login_required
-def post_add_view(request):
-    form = PostForm(request.POST or None, request.FILES or None)
-
-    if request.method == "POST":
-        if form.is_valid():
-            post = form.save(commit=False)
-            post.author = request.user
-            post.status = 'pending'
-            post.save()
-
-            tags_string = form.cleaned_data.get('tags_input')
-            if tags_string:
-                tag_names = [t.strip().lower() for t in tags_string.split(',') if t.strip()]
-                for tag_name in tag_names:
-                    tag, _ = Tag.objects.get_or_create(name=tag_name)
-                    post.tags.add(tag)
-
-            return redirect('blog:home_page')
-
-    return render(
-        request,
-        'blog/pages/post_form.html',
-        {
-            "form": form,
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update({
             "title": "Добавить пост",
             "h1": "Новый пост",
             "submit_button_text": "Отправить на модерацию",
-        }
-    )
+        })
+        return context
+
+    def form_valid(self, form):
+        post = form.save(commit=False)
+        post.author = self.request.user
+        post.status = 'pending'
+        post.save()
+
+        tags_string = form.cleaned_data.get('tags_input')
+        if tags_string:
+            tag_names = [t.strip().lower() for t in tags_string.split(',') if t.strip()]
+            for tag_name in tag_names:
+                tag, _ = Tag.objects.get_or_create(name=tag_name)
+                post.tags.add(tag)
+
+        return redirect('blog:home_page')
 
 
 def post_edit_view(request, post_slug):
