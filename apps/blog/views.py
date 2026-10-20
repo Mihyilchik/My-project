@@ -2,6 +2,8 @@ from django.shortcuts import get_object_or_404, redirect
 from django.views.generic import ListView, DetailView, CreateView, UpdateView, DeleteView
 from django.urls import reverse_lazy
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.contrib.auth.views import LoginView, LogoutView
+from django.contrib.auth.forms import AuthenticationForm
 from .models import Post, Category, Product, ProductCategory, Tag, ProductTag
 from .forms import ProductForm, PostForm
 
@@ -213,3 +215,17 @@ class PostDeleteView(DeleteView):
             from django.shortcuts import render
             return render(request, 'blog/pages/not_allowed.html')
         return super().dispatch(request, *args, **kwargs)
+
+class UserLoginView(LoginView):
+    template_name = 'users/pages/login.html'
+    authentication_form = AuthenticationForm
+
+    def get_success_url(self):
+        next_url = self.request.GET.get('next')
+        if next_url:
+            return next_url
+        return reverse_lazy('users:profile', kwargs={'username': self.request.user.username})
+
+
+class UserLogoutView(LogoutView):
+    pass
