@@ -226,6 +226,7 @@ class UserLoginView(LoginView):
             return next_url
         return reverse_lazy('users:profile', kwargs={'username': self.request.user.username})
 
-
 class UserLogoutView(LogoutView):
-    pass
+    next_page = reverse_lazy('blog:home_page')
+    http_method_names = ['get', 'post']
+
