@@ -14,7 +14,7 @@ class HomePageView(ListView):
     context_object_name = 'products'
 
     def get_queryset(self):
-        queryset = Product.objects.filter(status='published').prefetch_related('tags')
+        queryset = Product.objects.filter(status='published').select_related('category', 'owner').prefetch_related('tags')
         category_slug = self.kwargs.get('category_slug')
         if category_slug:
             category = get_object_or_404(ProductCategory, slug=category_slug)
@@ -28,7 +28,6 @@ class HomePageView(ListView):
         return context
 
 
-
 class ProductTagListView(ListView):
     model = Product
     template_name = 'blog/pages/index.html'
@@ -36,7 +35,7 @@ class ProductTagListView(ListView):
 
     def get_queryset(self):
         self.tag = get_object_or_404(ProductTag, slug=self.kwargs.get('tag_slug'))
-        return Product.objects.filter(status='published', tags=self.tag)
+        return Product.objects.filter(status='published', tags=self.tag).select_related('category', 'owner').prefetch_related('tags')
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -101,7 +100,7 @@ class PostListView(ListView):
     context_object_name = 'posts'
 
     def get_queryset(self):
-        return Post.objects.filter(status='published').select_related('category')
+        return Post.objects.filter(status='published').select_related('category', 'author').prefetch_related('tags')
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -116,7 +115,7 @@ class CategoryPostsView(ListView):
 
     def get_queryset(self):
         self.category = get_object_or_404(Category, slug=self.kwargs['category_slug'])
-        return Post.objects.filter(status='published', category=self.category)
+        return Post.objects.filter(status='published', category=self.category).select_related('category', 'author').prefetch_related('tags')
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -132,7 +131,7 @@ class TagPostsView(ListView):
 
     def get_queryset(self):
         self.tag = get_object_or_404(Tag, slug=self.kwargs['tag_slug'])
-        return Post.objects.filter(status='published', tags=self.tag)
+        return Post.objects.filter(status='published', tags=self.tag).select_related('category', 'author').prefetch_related('tags')
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -146,6 +145,9 @@ class PostDetailView(DetailView):
     template_name = 'blog/pages/post_detail.html'
     context_object_name = 'post'
     slug_url_kwarg = 'post_slug'
+
+    def get_queryset(self):
+        return Post.objects.select_related('category', 'author').prefetch_related('tags')
 
 
 class PostAddView(LoginRequiredMixin, CreateView):
@@ -198,7 +200,6 @@ class PostUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
                 for tag_name in tag_names:
                     tag, _ = Tag.objects.get_or_create(name=tag_name)
                     post.tags.add(tag)
-        from django.shortcuts import redirect
         return redirect('blog:post_detail', post_slug=post.slug)
 
 
@@ -216,6 +217,7 @@ class PostDeleteView(DeleteView):
             return render(request, 'blog/pages/not_allowed.html')
         return super().dispatch(request, *args, **kwargs)
 
+
 class UserLoginView(LoginView):
     template_name = 'users/pages/login.html'
     authentication_form = AuthenticationForm
@@ -226,7 +228,7 @@ class UserLoginView(LoginView):
             return next_url
         return reverse_lazy('users:profile', kwargs={'username': self.request.user.username})
 
+
 class UserLogoutView(LogoutView):
     next_page = reverse_lazy('blog:home_page')
     http_method_names = ['get', 'post']
-
