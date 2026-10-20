@@ -11,24 +11,23 @@
 {% endblock styles %}
 
 {% block page_content %}
-    <!-- Блок выбора категорий -->
+        <!-- Блок выбора категорий -->
     <div class="d-flex align-items-center gap-4 my-3">
         <h1 class="mb-0">Все посты:</h1>
-        
+
         <nav class="nav border-0">
-            <!-- Кнопка "Все" активна (с линией снизу), только если нет тега -->
-            <a class="nav-link text-decoration-none {% if not tag %}link-primary border-bottom border-primary border-2 px-3 pb-2 fw-semibold{% else %}link-muted px-3 pb-2 text-secondary{% endif %}" href="{% url 'blog:post_list' %}">Все</a>
-            
-            <!-- Остальные категории прячем, если мы перешли по тегу -->
+            <a class="nav-link text-decoration-none {% if not tag and not current_category %}link-primary border-bottom border-primary border-2 px-3 pb-2{% else %}link-muted px-3 pb-2 text-secondary{% endif %}" href="{% url 'blog:post_list' %}">Все</a>
+
             {% if not tag %}
                 {% for cat in categories %}
-                    <a class="nav-link link-muted px-3 pb-2 text-secondary" href="{% url 'blog:category_posts' cat.slug %}">
+                    <a class="nav-link text-decoration-none {% if current_category.id == cat.id %}link-primary border-bottom border-primary border-2 px-3 pb-2{% else %}link-muted px-3 pb-2 text-secondary{% endif %}" href="{% url 'blog:category_posts' cat.slug %}">
                         {{ cat.name }}
                     </a>
                 {% endfor %}
             {% endif %}
         </nav>
     </div>
+
 
     {# Отображение постов #}
     {% if posts %}

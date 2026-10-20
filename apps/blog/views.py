@@ -6,7 +6,6 @@ from .models import Post, Category, Product, ProductCategory, Tag, ProductTag
 from .forms import ProductForm, PostForm
 
 
-
 class HomePageView(ListView):
     model = Product
     template_name = 'blog/pages/index.html'
@@ -26,6 +25,7 @@ class HomePageView(ListView):
         context['current_category_slug'] = self.kwargs.get('category_slug')
         return context
 
+
 class ProductTagListView(ListView):
     model = Product
     template_name = 'blog/pages/index.html'
@@ -40,6 +40,7 @@ class ProductTagListView(ListView):
         context['product_categories'] = ProductCategory.objects.all()
         context['current_tag'] = self.tag
         return context
+
 
 class ProductUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
     model = Product
@@ -75,10 +76,10 @@ class ProductUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
         if tags_string:
             tag_names = [t.strip().lower() for t in tags_string.split(',') if t.strip()]
             for tag_name in tag_names:
-                # Исправлено: сохраняем новые теги товара в таблицу ProductTag
                 tag, _ = ProductTag.objects.get_or_create(name=tag_name)
                 product.tags.add(tag)
         return redirect('blog:home_page')
+
 
 class ProductDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
     model = Product
@@ -89,6 +90,7 @@ class ProductDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
     def test_func(self):
         product = self.get_object()
         return product.owner == self.request.user
+
 
 class PostListView(ListView):
     model = Post
@@ -102,6 +104,7 @@ class PostListView(ListView):
         context = super().get_context_data(**kwargs)
         context['categories'] = Category.objects.all()
         return context
+
 
 class CategoryPostsView(ListView):
     model = Post
@@ -118,6 +121,7 @@ class CategoryPostsView(ListView):
         context['current_category'] = self.category
         return context
 
+
 class TagPostsView(ListView):
     model = Post
     template_name = 'blog/pages/post_list.html'
@@ -129,8 +133,10 @@ class TagPostsView(ListView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        context['categories'] = Category.objects.all()
         context['tag'] = self.tag
         return context
+
 
 class PostDetailView(DetailView):
     model = Post
@@ -138,15 +144,22 @@ class PostDetailView(DetailView):
     context_object_name = 'post'
     slug_url_kwarg = 'post_slug'
 
+
 class PostAddView(LoginRequiredMixin, CreateView):
     model = Post
     form_class = PostForm
     template_name = 'blog/pages/post_form.html'
     success_url = reverse_lazy('blog:post_list')
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['submit_button_text'] = "Отправить на модерацию"
+        return context
+
     def form_valid(self, form):
         form.instance.author = self.request.user
         return super().form_valid(form)
+
 
 class PostUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
     model = Post
@@ -171,30 +184,31 @@ class PostUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
 
     def form_valid(self, form):
         post = form.save(commit=False)
-        
-        # Устанавливаем статус Черновик для отправки на модерацию
         post.status = 'draft'
         post.save()
-        
         if 'tags_input' in form.cleaned_data:
             if hasattr(post, 'tags'):
                 post.tags.clear()
-                tags_string = form.cleaned_data.get('tags_input')
-                if tags_string:
-                    tag_names = [t.strip().lower() for t in tags_string.split(',') if t.strip()]
-                    for tag_name in tag_names:
-                        tag, _ = Tag.objects.get_or_create(name=tag_name)
-                        post.tags.add(tag)
-                        
+            tags_string = form.cleaned_data.get('tags_input')
+            if tags_string:
+                tag_names = [t.strip().lower() for t in tags_string.split(',') if t.strip()]
+                for tag_name in tag_names:
+                    tag, _ = Tag.objects.get_or_create(name=tag_name)
+                    post.tags.add(tag)
         from django.shortcuts import redirect
         return redirect('blog:post_detail', post_slug=post.slug)
 
-class PostDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
+
+class PostDeleteView(DeleteView):
     model = Post
+    pk_url_kwarg = 'post_id'
     template_name = 'blog/pages/post_remove_confirm.html'
-    slug_url_kwarg = 'post_slug'
+    context_object_name = 'post'
     success_url = reverse_lazy('blog:post_list')
 
-    def test_func(self):
-        post = self.get_object()
-        return post.author == self.request.user
+    def dispatch(self, request, *args, **kwargs):
+        self.object = self.get_object()
+        if request.user != self.object.author:
+            from django.shortcuts import render
+            return render(request, 'blog/pages/not_allowed.html')
+        return super().dispatch(request, *args, **kwargs)
