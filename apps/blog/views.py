@@ -26,6 +26,7 @@ class HomePageView(ListView):
         return context
 
 
+
 class ProductTagListView(ListView):
     model = Product
     template_name = 'blog/pages/index.html'
