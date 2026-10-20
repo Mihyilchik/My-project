@@ -56,17 +56,19 @@ class PostForm(forms.ModelForm):
 
     def clean_title(self):
         title = self.cleaned_data.get('title', '').strip()
-        
+
         if len(title) < 8:
             raise ValidationError("Заголовок не должен быть короче 8 символов.")
-            
-        generated_slug = slugify(unidecode(title))
-        
-        if Post.objects.filter(slug=generated_slug).exists():
-            raise ValidationError("Пост с таким заголовком уже существует")
-            
-        return title
 
+        generated_slug = slugify(unidecode(title))
+        queryset = Post.objects.filter(slug=generated_slug)
+        if self.instance and self.instance.pk:
+            queryset = queryset.exclude(pk=self.instance.pk)
+            
+        if queryset.exists():
+            raise ValidationError("Пост с таким заголовком уже существует")
+
+        return title
 
 def clean_tags_input(self):
     tag_names = [

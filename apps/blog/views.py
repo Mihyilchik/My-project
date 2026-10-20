@@ -129,7 +129,7 @@ class TagPostsView(ListView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['tag'] = self.tag  # Передаем тег в шаблон, чтобы сработало условие
+        context['tag'] = self.tag
         return context
 
 class PostDetailView(DetailView):
@@ -153,11 +153,41 @@ class PostUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
     form_class = PostForm
     template_name = 'blog/pages/post_form.html'
     slug_url_kwarg = 'post_slug'
-    success_url = reverse_lazy('blog:post_list')
 
     def test_func(self):
         post = self.get_object()
         return post.author == self.request.user
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update({
+            "title": "Редактировать пост",
+            "h1": "Редактирование поста",
+            "submit_button_text": "Сохранить"
+        })
+        if 'tags_input' in context['form'].fields and hasattr(self.object, 'tags'):
+            context['form'].fields['tags_input'].initial = ", ".join([tag.name for tag in self.object.tags.all()])
+        return context
+
+    def form_valid(self, form):
+        post = form.save(commit=False)
+        
+        # Устанавливаем статус Черновик для отправки на модерацию
+        post.status = 'draft'
+        post.save()
+        
+        if 'tags_input' in form.cleaned_data:
+            if hasattr(post, 'tags'):
+                post.tags.clear()
+                tags_string = form.cleaned_data.get('tags_input')
+                if tags_string:
+                    tag_names = [t.strip().lower() for t in tags_string.split(',') if t.strip()]
+                    for tag_name in tag_names:
+                        tag, _ = Tag.objects.get_or_create(name=tag_name)
+                        post.tags.add(tag)
+                        
+        from django.shortcuts import redirect
+        return redirect('blog:post_detail', post_slug=post.slug)
 
 class PostDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
     model = Post
