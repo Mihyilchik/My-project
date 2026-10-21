@@ -98,6 +98,7 @@ class PostListView(ListView):
     model = Post
     template_name = 'blog/pages/post_list.html'
     context_object_name = 'posts'
+    paginate_by = 5
 
     def get_queryset(self):
         return Post.objects.filter(status='published').select_related('category', 'author').prefetch_related('tags')
@@ -112,6 +113,7 @@ class CategoryPostsView(ListView):
     model = Post
     template_name = 'blog/pages/post_list.html'
     context_object_name = 'posts'
+    paginate_by = 5
 
     def get_queryset(self):
         self.category = get_object_or_404(Category, slug=self.kwargs['category_slug'])

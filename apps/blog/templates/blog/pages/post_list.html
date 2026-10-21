@@ -34,6 +34,7 @@
         {% for post in posts %}
             {% include 'blog/includes/post_container.html' %}
         {% endfor %}
+        {% include "blog/includes/pagination.html" %}
     {% else %}
         <p>Постов еще нет. Загляните позже!</p>
     {% endif %}

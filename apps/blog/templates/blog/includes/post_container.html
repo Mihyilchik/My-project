@@ -15,7 +15,7 @@
             нет тегов
         {% endfor %}
     </p>
-    <p>Текст поста: {{ post.text }}</p>
+    <p>Текст поста: {{ post.text|truncatechars:1000 }}</p>
 
     {% if post.image %}
         <div class="style" style="margin-top: 10px; margin-bottom: 10px;">

@@ -1,0 +1,47 @@
+{% if is_paginated %}
+<style>
+    .pagination { display: flex !important; justify-content: center !important; list-style: none !important; padding-left: 0 !important; margin: 3rem 0 1.5rem 0 !important; border: none !important; }
+    .pagination .page-item .page-link { display: block !important; color: #6c757d !important; background: transparent !important; border: none !important; padding: 6px 16px !important; margin: 0 4px !important; text-decoration: none !important; font-weight: 500 !important; font-size: 0.95rem !important; transition: all 0.2s ease !important; border-bottom: 2px solid transparent !important; }
+    /* Убираем голубой квадрат и тени при клике/фокусе */
+    .pagination .page-item .page-link:focus { outline: none !important; box-shadow: none !important; background: transparent !important; }
+    .pagination .page-item .page-link:hover { color: #0d6efd !important; background: transparent !important; border-bottom: 2px solid #dee2e6 !important; }
+    .pagination .page-item.active .page-link { color: #0d6efd !important; background: transparent !important; font-weight: 600 !important; border-bottom: 2px solid #0d6efd !important; }
+    .pagination .page-item.disabled .page-link { color: #ccc !important; background: transparent !important; border: none !important; pointer-events: none !important; }
+</style>
+
+<nav aria-label="Навигация по страницам">
+    <ul class="pagination justify-content-center">
+        {% if page_obj.has_previous %}
+            <li class="page-item"><a class="page-link" href="?page=1">Первая</a></li>
+            <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">Назад</a></li>
+        {% else %}
+            <li class="page-item disabled"><span class="page-link">Первая</span></li>
+            <li class="page-item disabled"><span class="page-link">Назад</span></li>
+        {% endif %}
+
+        {% if page_obj.number > 3 %}
+            <li class="page-item disabled"><span class="page-link">...</span></li>
+        {% endif %}
+
+        {% for num in paginator.page_range %}
+            {% if num == page_obj.number %}
+                <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+            {% elif num > page_obj.number|add:-2 and num < page_obj.number|add:2 %}
+                <li class="page-item"><a class="page-link" href="?page={{ num }}">{{ num }}</a></li>
+            {% endif %}
+        {% endfor %}
+
+        {% if page_obj.number < paginator.num_pages|add:-2 %}
+            <li class="page-item disabled"><span class="page-link">...</span></li>
+        {% endif %}
+
+        {% if page_obj.has_next %}
+            <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Вперёд</a></li>
+            <li class="page-item"><a class="page-link" href="?page={{ paginator.num_pages }}">Последняя</a></li>
+        {% else %}
+            <li class="page-item disabled"><span class="page-link">Вперёд</span></li>
+            <li class="page-item disabled"><span class="page-link">Последняя</span></li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
