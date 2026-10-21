@@ -2,6 +2,13 @@
     <h2>
         Заголовок поста: <a href="{{ post.get_absolute_url }}">{{ post.title }}</a>
     </h2>
+    
+    {% if request.user in post.viewed_by_users.all %}
+        <div class="badge bg-primary mb-2">
+            Просмотрено
+        </div>
+    {% endif %}
+
     <p>Категория: <a href="{% url 'blog:category_posts' post.category.slug %}">{{ post.category }}</a></p>
     <p>
         Теги:
