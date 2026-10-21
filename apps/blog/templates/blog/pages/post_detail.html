@@ -1,4 +1,5 @@
 {% extends "blog/base.html" %}
+{% load bootstrap_icons %}
 
 {% block page_title %}
     CryBloga | {{ post.title }}
@@ -7,10 +8,21 @@
 {% block page_content %}
 <a href="javascript:history.back()">&leftarrow; Назад</a>
 
-<h1>Детали поста:</h1>
-<h2>ID поста: {{ post.id }}</h2>
-<h3>{{ post.title }}</h3>
-<p>{{ post.text }}</p>
+<h1 style="margin-top: 15px; margin-bottom: 5px;">{{ post.title }}</h1>
+
+<!-- Блок просмотров с жесткой логикой -->
+<div style="color: #6c757d; font-size: 0.9rem; margin-bottom: 20px; display: inline-flex; align-items: center; gap: 5px;">
+    {% bs_icon 'eye' %} {{ post.views }} 
+    {% if post.views == 1 %}
+        просмотр
+    {% elif post.views >= 2 and post.views <= 4 %}
+        просмотра
+    {% else %}
+        просмотров
+    {% endif %}
+</div>
+
+<p style="font-size: 1.1rem; line-height: 1.6; margin-bottom: 25px;">{{ post.text }}</p>
 
 <p>Категория: <a href="{{ post.category.get_absolute_url }}">{{ post.category }}</a></p>
 
@@ -33,9 +45,6 @@
     </div>
 {% endif %}
 
-<p>Дата создания поста: <span class="date-field">{{ post.created_at|date:"c" }}</span></p>
-<p>Дата последнего изменения поста: <span class="date-field">{{ post.updated_at|date:"c" }}</span></p>
-
 <p>
     Статус:
     {% if post.status == 'draft' %}
@@ -47,6 +56,7 @@
     {% endif %}
 </p>
 
+<!-- Чистый автор без дат, глазиков и цифр -->
 <p>
     Автор поста: <a href="{% url 'users:profile' %}">Посмотреть профиль</a> {{ post.author }}
 </p>

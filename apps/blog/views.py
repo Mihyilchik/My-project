@@ -6,6 +6,8 @@ from django.contrib.auth.views import LoginView, LogoutView
 from django.contrib.auth.forms import AuthenticationForm
 from .models import Post, Category, Product, ProductCategory, Tag, ProductTag
 from .forms import ProductForm, PostForm
+from django.db.models import F
+
 
 
 class HomePageView(ListView):
@@ -150,6 +152,18 @@ class PostDetailView(DetailView):
 
     def get_queryset(self):
         return Post.objects.select_related('category', 'author').prefetch_related('tags')
+
+    def get_object(self, queryset=None):
+        post = super().get_object(queryset)
+        
+        session_key = f'post_{post.id}_viewed'
+        if not self.request.session.get(session_key, False) and post.author != self.request.user:
+            Post.objects.filter(id=post.id).update(views=F("views") + 1)
+            post.views += 1
+            self.request.session[session_key] = True
+            
+        return post
+
 
 
 class PostAddView(LoginRequiredMixin, CreateView):
