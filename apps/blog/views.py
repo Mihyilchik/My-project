@@ -6,7 +6,7 @@ from django.contrib.auth.views import LoginView, LogoutView
 from django.contrib.auth.forms import AuthenticationForm
 from .models import Post, Category, Product, ProductCategory, Tag, ProductTag
 from .forms import ProductForm, PostForm
-from django.db.models import F
+from django.db.models import F, Q
 
 
 
@@ -103,11 +103,31 @@ class PostListView(ListView):
     paginate_by = 5
 
     def get_queryset(self):
-        return Post.objects.filter(status='published').select_related('category', 'author').prefetch_related('tags')
+        queryset = Post.objects.filter(status='published').select_related('category', 'author').prefetch_related('tags')
+        
+        search_query = self.request.GET.get("q")
+        if search_query:
+            keywords = [word.strip() for word in search_query.split(",") if word.strip()]
+            if not keywords:
+                return queryset.order_by("-created_at")
+            
+            main_condition = Q()
+            for word in keywords:
+                word_condition = Q(title__icontains=word)
+                if self.request.GET.get("in_text") == "on":
+                    word_condition |= Q(text__icontains=word)
+                if self.request.GET.get("in_tags") == "on":
+                    word_condition |= Q(tags__name__icontains=word)
+                main_condition |= word_condition
+                
+            queryset = queryset.filter(main_condition).distinct()
+            
+        return queryset.order_by("-created_at")
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['categories'] = Category.objects.all()
+        context['search_performed'] = 'q' in self.request.GET
         return context
 
 
@@ -160,7 +180,6 @@ class PostDetailView(DetailView):
         session_key = f'post_{post.id}_viewed'
         
         if not self.request.session.get(session_key, False) and post.author != user:
-            # ИСПРАВЛЕНО: Заменили post.objects на Post.objects (с большой буквы)
             Post.objects.filter(id=post.id).update(views=F("views") + 1)
             post.views += 1
             self.request.session[session_key] = True
