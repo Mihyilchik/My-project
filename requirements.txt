@@ -12,8 +12,10 @@ executing==2.2.1
 idna==3.20
 ipython==9.17.1
 ipython_pygments_lexers==1.1.1
+isort==9.0.2
 jedi==0.20.0
 matplotlib-inline==0.2.2
+mypy_extensions==1.1.0
 parso==0.8.7
 pillow==12.3.0
 prompt_toolkit==3.0.53
