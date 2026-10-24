@@ -1,8 +1,15 @@
+{% load bootstrap_icons %}
 <div class="p-4 mb-3 border rounded-3 bg-white shadow-sm text-dark">
     <h2>
         Заголовок поста: <a href="{{ post.get_absolute_url }}">{{ post.title }}</a>
     </h2>
+    {% if request.user == post.author and request.resolver_match.url_name != 'profile' %}
+    <span class="badge rounded-pill bg-secondary bg-opacity-10 text-secondary border border-secondary border-opacity-25 mb-2 d-inline-block">
     
+            {% bs_icon 'person-fill' extra_classes='me-1' %}
+            Мой пост
+        </span>
+    {% endif %}
     {% if request.user in post.viewed_by_users.all %}
         <div class="badge bg-primary mb-2">
             Просмотрено
