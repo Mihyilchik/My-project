@@ -8,38 +8,31 @@
 {% block styles %}
     <link rel="stylesheet" href="{% static 'blog/css/pages/post_list.css' %}">
     <link rel="stylesheet" href="{% static 'blog/css/includes/post_container.css' %}">
+    <link rel="stylesheet" href="{% static 'blog/includes/post_container.css' %}">
 {% endblock styles %}
 
 {% block page_content %}
+<div class="container my-4">
     <a href="javascript:history.back()">&larr; Назад</a>
 
-    <!-- Новый блок выбора категорий -->
     <div class="d-flex align-items-center gap-4 my-3">
         <h1 class="mb-0">Все посты:</h1>
-        
-        <nav class="nav border-0">
-            <a class="nav-link text-secondary px-3 pb-2" href="{% url 'blog:post_list' %}">Все</a>
-            
+        <nav class="nav cool-animated-nav border-bottom pb-2 gap-2">
+            <a class="nav-link text-secondary" href="{% url 'blog:post_list' %}">Все посты</a>
             {% for cat in categories %}
-                {% if cat.id == category.id %}
-                    <a class="nav-link link-primary border-bottom border-primary border-2 px-3 pb-2 fw-semibold" href="{% url 'blog:category_posts' category_slug=cat.slug %}">
-                        {{ cat.name }}
-                    </a>
-                {% else %}
-                    <a class="nav-link px-3 pb-2 text-secondary" href="{% url 'blog:category_posts' category_slug=cat.slug %}">
-                        {{ cat.name }}
-                    </a>
-                {% endif %}
+                <a class="nav-link {% if cat.id == category.id %}active{% else %}text-secondary{% endif %}" href="{% url 'blog:category_posts' cat.slug %}">{{ cat.name }}</a>
             {% endfor %}
         </nav>
     </div>
 
-    {# Отображение постов #}
-    {% if posts %}
-        {% for post in posts %}
+    {% if page_obj %}
+        {% for post in page_obj %}
             {% include 'blog/includes/post_container.html' %}
         {% endfor %}
+        
+        {% include "blog/includes/pagination.html" %}
     {% else %}
         <p>В этой категории пока нет постов.</p>
     {% endif %}
+</div>
 {% endblock page_content %}

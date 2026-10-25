@@ -28,6 +28,8 @@ class HomePageView(ListView):
         context = super().get_context_data(**kwargs)
         context['product_categories'] = ProductCategory.objects.all()
         context['current_category_slug'] = self.kwargs.get('category_slug')
+        # Явно передаем page_obj, чтобы pagination.html его увидел
+        context['page_obj'] = context['paginator'].get_page(self.request.GET.get('page'))
         return context
 
 
@@ -45,7 +47,10 @@ class ProductTagListView(ListView):
         context = super().get_context_data(**kwargs)
         context['product_categories'] = ProductCategory.objects.all()
         context['current_tag'] = self.tag
+        # Явно передаем page_obj для тегов товаров
+        context['page_obj'] = context['paginator'].get_page(self.request.GET.get('page'))
         return context
+
 
 
 class ProductUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):

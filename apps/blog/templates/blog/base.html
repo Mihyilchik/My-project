@@ -18,6 +18,25 @@
 </head>
 
 <body class="d-flex flex-column min-vh-100">
+    <style>
+        .cool-animated-nav .nav-link,
+        .nav-pills .nav-link {
+            transition: all 0.25s ease-in-out !important;
+            position: relative !important;
+        }
+        .cool-animated-nav .nav-link:hover,
+        .nav-pills .nav-link:hover {
+            background-color: rgba(13, 110, 253, 0.1) !important;
+            color: #0d6efd !important;
+            border-color: #0d6efd !important;
+        }
+        .cool-animated-nav .nav-link.active,
+        .nav-pills .nav-link.active {
+            background-color: #0d6efd !important;
+            color: #fff !important;
+        }
+    </style>
+
     <header>
         <nav class="navbar navbar-expand-sm bg-dark" data-bs-theme="dark">
             <div class="container-fluid">

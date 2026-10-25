@@ -1,5 +1,5 @@
-{% if is_paginated %}
 <style>
+    /*----- Анимация переключения страниц (пагинация)----- */
     .pagination { 
         display: flex !important; 
         justify-content: center !important; 
@@ -37,22 +37,54 @@
         font-weight: 600 !important; 
         border-bottom: 2px solid #0d6efd !important; 
     }
-    .pagination .page-item.disabled .page-link { 
-        color: #ccc !important; 
-        background: transparent !important; 
-        border: none !important; 
-        pointer-events: none !important; 
+        /*----- Настройка плавной анимации текста категорий -----*/
+    .cool-animated-nav .nav-link,
+    .cool-animated-nav .cool-category-link {
+        background: transparent !important;
+        background-color: transparent !important;
+        color: #000000 !important; 
+        opacity: 1 !important;
+        border: none !important;
+        border-bottom: 2px solid transparent !important;
+        border-radius: 0 !important;
+        padding: 6px 12px !important;
+        font-size: 1rem !important;
+        font-weight: 400 !important;
+        transition: all 0.2s ease-in-out !important;
+        box-shadow: none !important;
     }
+
+    /*----- Анимация выделения цветом слова и нижней линии при наведении -----*/
+    .cool-animated-nav .nav-link:hover,
+    .cool-animated-nav .cool-category-link:hover {
+        background: transparent !important;
+        background-color: transparent !important;
+        color: #0d6efd !important;
+        border-bottom: 2px solid #dee2e6 !important;
+    }
+
+    /*----- Стиль для выбранной сейчас категории — только цвет слова и синяя линия снизу -----*/
+    .cool-animated-nav .nav-link.active,
+    .cool-animated-nav .cool-category-link.active {
+        background: transparent !important;
+        background-color: transparent !important;
+        color: #0d6efd !important;
+        border-bottom: 2px solid #0d6efd !important;
+        font-weight: 500 !important;
+    }
+
 </style>
 
+
+{% if page_obj and page_obj.has_other_pages %}
 <nav aria-label="Навигация по страницам">
     <ul class="pagination justify-content-center">
         {% if page_obj.has_previous %}
             <li class="page-item">
-                <a class="page-link" href="?page=1{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.in_text %}&in_text=on{% endif %}{% if request.GET.in_tags %}&in_tags=on{% endif %}">Первая</a>
+                <a class="page-link" href="?{% if page_param %}{{ page_param }}{% else %}page{% endif %}=1{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.in_text %}&in_text=on{% endif %}{% if request.GET.in_tags %}&in_tags=on{% endif %}{% if page_param == 'posts_page' and request.GET.products_page %}&products_page={{ request.GET.products_page }}{% elif page_param == 'products_page' and request.GET.posts_page %}&posts_page={{ request.GET.posts_page }}{% endif %}">Первая</a>
             </li>
             <li class="page-item">
-                <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.in_text %}&in_text=on{% endif %}{% if request.GET.in_tags %}&in_tags=on{% endif %}">Назад</a>
+                <a class="page-link" href="?{% if page_param %}{{ page_param }}{% else %}page{% endif %}={{ page_obj.previous_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.in_text %}&in_text=on{% endif %}{% if request.GET.in_tags %}&in_tags=on{% endif %}{% if page_param == 'posts_page' and request.GET.products_page %}&products_page={{ request.GET.products_page }}{% elif page_param == 'products_page' and request.GET.posts_page %}&posts_page={{ request.GET.posts_page }}{% endif %}">Назад</a>
             </li>
         {% else %}
             <li class="page-item disabled"><span class="page-link">Первая</span></li>
@@ -63,26 +95,26 @@
             <li class="page-item disabled"><span class="page-link">...</span></li>
         {% endif %}
 
-        {% for num in paginator.page_range %}
+        {% for num in page_obj.paginator.page_range %}
             {% if num == page_obj.number %}
                 <li class="page-item active"><span class="page-link">{{ num }}</span></li>
             {% elif num > page_obj.number|add:-2 and num < page_obj.number|add:2 %}
                 <li class="page-item">
-                    <a class="page-link" href="?page={{ num }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.in_text %}&in_text=on{% endif %}{% if request.GET.in_tags %}&in_tags=on{% endif %}">{{ num }}</a>
+                    <a class="page-link" href="?{% if page_param %}{{ page_param }}{% else %}page{% endif %}={{ num }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.in_text %}&in_text=on{% endif %}{% if request.GET.in_tags %}&in_tags=on{% endif %}{% if page_param == 'posts_page' and request.GET.products_page %}&products_page={{ request.GET.products_page }}{% elif page_param == 'products_page' and request.GET.posts_page %}&posts_page={{ request.GET.posts_page }}{% endif %}">{{ num }}</a>
                 </li>
             {% endif %}
         {% endfor %}
 
-        {% if page_obj.number < paginator.num_pages|add:-2 %}
+        {% if page_obj.number < page_obj.paginator.num_pages|add:-2 %}
             <li class="page-item disabled"><span class="page-link">...</span></li>
         {% endif %}
 
         {% if page_obj.has_next %}
             <li class="page-item">
-                <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.in_text %}&in_text=on{% endif %}{% if request.GET.in_tags %}&in_tags=on{% endif %}">Вперёд</a>
+                <a class="page-link" href="?{% if page_param %}{{ page_param }}{% else %}page{% endif %}={{ page_obj.next_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.in_text %}&in_text=on{% endif %}{% if request.GET.in_tags %}&in_tags=on{% endif %}{% if page_param == 'posts_page' and request.GET.products_page %}&products_page={{ request.GET.products_page }}{% elif page_param == 'products_page' and request.GET.posts_page %}&posts_page={{ request.GET.posts_page }}{% endif %}">Вперёд</a>
             </li>
             <li class="page-item">
-                <a class="page-link" href="?page={{ paginator.num_pages }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.in_text %}&in_text=on{% endif %}{% if request.GET.in_tags %}&in_tags=on{% endif %}">Последняя</a>
+                <a class="page-link" href="?{% if page_param %}{{ page_param }}{% else %}page{% endif %}={{ page_obj.paginator.num_pages }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.in_text %}&in_text=on{% endif %}{% if request.GET.in_tags %}&in_tags=on{% endif %}{% if page_param == 'posts_page' and request.GET.products_page %}&products_page={{ request.GET.products_page }}{% elif page_param == 'products_page' and request.GET.posts_page %}&posts_page={{ request.GET.posts_page }}{% endif %}">Последняя</a>
             </li>
         {% else %}
             <li class="page-item disabled"><span class="page-link">Вперёд</span></li>

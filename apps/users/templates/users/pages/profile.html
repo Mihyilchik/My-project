@@ -12,15 +12,15 @@
 
 {% block page_content %}
 <div class="container mt-5">
-        <h1>Мой профиль</h1>
-        <h1>Профиль пользователя {{ user }}</h1>
+    <h1>Мой профиль</h1>
+    <h1>Профиль пользователя {{ user }}</h1>
     <p>Email: {{ user.email }}</p>
     
     <hr>
 
     <h3>Мои товары</h3>
     {% if products %}
-        <div class="row">
+        <div class="row mb-4">
             {% for product in products %}
                 <div class="col-md-4 mb-3">
                     <div class="card">
@@ -34,23 +34,27 @@
                 </div>
             {% endfor %}
         </div>
+        {% include "blog/includes/pagination.html" with page_obj=products_page_obj page_param="products_page" %}
     {% else %}
         <p class="text-muted">У вас пока нет добавленных товаров.</p>
     {% endif %}
-</div>
-<hr>
+
+    <hr class="my-5">
+
     <h3>Мои посты</h3>
     {% if posts %}
         <div class="row">
-                {% for post in posts %}
-                    {% if post.author == request.user or post.status != 'draft' %}
-                        <div class="mb-3">
-                            {% include 'blog/includes/post_container.html' with is_profile=True %}
-                        </div>
-                    {% endif %}
-                {% endfor %}
+            {% for post in posts %}
+                {% if post.author == request.user or post.status != 'draft' %}
+                    <div class="mb-3">
+                        {% include 'blog/includes/post_container.html' with is_profile=True %}
+                    </div>
+                {% endif %}
+            {% endfor %}
         </div>
+        {% include "blog/includes/pagination.html" with page_obj=posts_page_obj page_param="posts_page" %}
     {% else %}
         <p class="text-muted">У вас пока нет добавленных постов.</p>
     {% endif %}
+</div>
 {% endblock page_content %}
