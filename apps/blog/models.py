@@ -181,6 +181,18 @@ class Product(models.Model):
     manufacturer = models.ForeignKey(Manufacturer, on_delete=models.PROTECT, null=True, blank=True, related_name='products')
     tags = models.ManyToManyField(ProductTag, related_name='products', blank=True, verbose_name="Теги")
 
+    def get_absolute_url(self):
+        return reverse('blog:product_detail', kwargs={'product_slug': self.slug})
+
+    views = models.PositiveIntegerField(default=0, verbose_name="Просмотры")
+    viewed_by_users = models.ManyToManyField(
+        User,
+        related_name='viewed_products',
+        blank=True,
+        verbose_name="Просмотрено пользователями"
+    )
+
+
     class Meta:
         ordering = ['-created_at']
         verbose_name = 'товар'

@@ -14,6 +14,7 @@ class HomePageView(ListView):
     model = Product
     template_name = 'blog/pages/index.html'
     context_object_name = 'products'
+    paginate_by = 6
 
     def get_queryset(self):
         queryset = Product.objects.filter(status='published').select_related('category', 'owner').prefetch_related('tags')
@@ -34,6 +35,7 @@ class ProductTagListView(ListView):
     model = Product
     template_name = 'blog/pages/index.html'
     context_object_name = 'products'
+    paginate_by = 6
 
     def get_queryset(self):
         self.tag = get_object_or_404(ProductTag, slug=self.kwargs.get('tag_slug'))
@@ -188,6 +190,30 @@ class PostDetailView(DetailView):
             post.viewed_by_users.add(user)
             
         return post
+
+
+class ProductDetailView(DetailView):
+    model = Product
+    template_name = 'blog/pages/product_detail.html' 
+    context_object_name = 'product'
+    pk_url_kwarg = 'product_id'
+
+    def get_queryset(self):
+        return Product.objects.select_related('category', 'owner').prefetch_related('tags')
+
+    def get_object(self, queryset=None):
+        product = super().get_object(queryset)
+        user = self.request.user
+        session_key = f'product_{product.id}_viewed'
+        
+        if not self.request.session.get(session_key, False) and product.owner != user:
+            Product.objects.filter(id=product.id).update(views=F("views") + 1)
+            product.views += 1
+            self.request.session[session_key] = True
+        if user.is_authenticated and user != product.owner:
+            product.viewed_by_users.add(user)
+            
+        return product
 
 
 class PostAddView(LoginRequiredMixin, CreateView):

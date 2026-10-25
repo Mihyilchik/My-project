@@ -12,6 +12,7 @@ urlpatterns = [
     path('posts/tag/<slug:tag_slug>/', views.TagPostsView.as_view(), name="tag_posts"),
     path('posts/add/', views.PostAddView.as_view(), name="post_add"),
     path('posts/<slug:post_slug>/', views.PostDetailView.as_view(), name='post_detail'),
+    path('products/<int:product_id>/', views.ProductDetailView.as_view(), name='product_detail'),
     path('posts/<slug:post_slug>/edit/', views.PostUpdateView.as_view(), name='post_edit'),
     path('posts/<int:post_id>/remove/', views.PostDeleteView.as_view(), name='post_remove'),
     path('products/<int:product_id>/edit/', views.ProductUpdateView.as_view(), name='product_edit'),
