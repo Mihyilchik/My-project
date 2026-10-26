@@ -9,7 +9,6 @@ from .forms import ProductForm, PostForm
 from django.db.models import F, Q
 
 
-
 class HomePageView(ListView):
     model = Product
     template_name = 'blog/pages/index.html'
@@ -18,18 +17,79 @@ class HomePageView(ListView):
 
     def get_queryset(self):
         queryset = Product.objects.filter(status='published').select_related('category', 'owner').prefetch_related('tags')
+        
+        search_query = self.request.GET.get("q")
+        if search_query:
+            keywords = [word.strip() for word in search_query.split(",") if word.strip()]
+            if keywords:
+                main_condition = Q()
+                for word in keywords:
+                    word_condition = Q(title__iregex=word)
+                    
+                    if self.request.GET.get("in_text") == "on":
+                        word_condition |= Q(description__iregex=word)
+                        
+                    if self.request.GET.get("in_tags") == "on":
+                        word_condition |= Q(tags__name__iregex=word)
+                        
+                    main_condition |= word_condition
+                queryset = queryset.filter(main_condition).distinct()
+
         category_slug = self.kwargs.get('category_slug')
         if category_slug:
             category = get_object_or_404(ProductCategory, slug=category_slug)
-            return queryset.filter(category=category)
-        return queryset
+            queryset = queryset.filter(category=category)
+            
+        tag_slug = self.kwargs.get('tag_slug')
+        if tag_slug:
+            queryset = queryset.filter(tags__slug=tag_slug)
+
+        return queryset.order_by("-created_at")
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['product_categories'] = ProductCategory.objects.all()
         context['current_category_slug'] = self.kwargs.get('category_slug')
-        # Явно передаем page_obj, чтобы pagination.html его увидел
+        context['current_tag'] = self.kwargs.get('tag_slug')
         context['page_obj'] = context['paginator'].get_page(self.request.GET.get('page'))
+        
+        context['query'] = self.request.GET.get('q', '')
+        context['in_text'] = self.request.GET.get('in_text')
+        context['in_tags'] = self.request.GET.get('in_tags')
+        context['search_performed'] = 'q' in self.request.GET
+        
+        return context
+
+
+class PostListView(ListView):
+    model = Post
+    template_name = 'blog/pages/post_list.html'
+    context_object_name = 'posts'
+    paginate_by = 5
+
+    def get_queryset(self):
+        queryset = Post.objects.filter(status='published').select_related('category', 'author').prefetch_related('tags')
+        
+        search_query = self.request.GET.get("q")
+        if search_query:
+            keywords = [word.strip() for word in search_query.split(",") if word.strip()]
+            if keywords:
+                main_condition = Q()
+                for word in keywords:
+                    word_condition = Q(title__iregex=word)
+                    if self.request.GET.get("in_text") == "on":
+                        word_condition |= Q(text__iregex=word)
+                    if self.request.GET.get("in_tags") == "on":
+                        word_condition |= Q(tags__name__iregex=word)
+                    main_condition |= word_condition
+                queryset = queryset.filter(main_condition).distinct()
+                
+        return queryset.order_by("-created_at")
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['categories'] = Category.objects.all()
+        context['search_performed'] = 'q' in self.request.GET
         return context
 
 
@@ -101,41 +161,6 @@ class ProductDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
     def test_func(self):
         product = self.get_object()
         return product.owner == self.request.user
-
-
-class PostListView(ListView):
-    model = Post
-    template_name = 'blog/pages/post_list.html'
-    context_object_name = 'posts'
-    paginate_by = 5
-
-    def get_queryset(self):
-        queryset = Post.objects.filter(status='published').select_related('category', 'author').prefetch_related('tags')
-        
-        search_query = self.request.GET.get("q")
-        if search_query:
-            keywords = [word.strip() for word in search_query.split(",") if word.strip()]
-            if not keywords:
-                return queryset.order_by("-created_at")
-            
-            main_condition = Q()
-            for word in keywords:
-                word_condition = Q(title__icontains=word)
-                if self.request.GET.get("in_text") == "on":
-                    word_condition |= Q(text__icontains=word)
-                if self.request.GET.get("in_tags") == "on":
-                    word_condition |= Q(tags__name__icontains=word)
-                main_condition |= word_condition
-                
-            queryset = queryset.filter(main_condition).distinct()
-            
-        return queryset.order_by("-created_at")
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context['categories'] = Category.objects.all()
-        context['search_performed'] = 'q' in self.request.GET
-        return context
 
 
 class CategoryPostsView(ListView):
