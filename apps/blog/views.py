@@ -7,6 +7,11 @@ from django.contrib.auth.forms import AuthenticationForm
 from .models import Post, Category, Product, ProductCategory, Tag, ProductTag
 from .forms import ProductForm, PostForm
 from django.db.models import F, Q
+from django.http import JsonResponse
+from django.views.decorators.http import require_POST
+from django.db.models import Count
+from django.db.models.functions import Coalesce
+
 
 
 class HomePageView(ListView):
@@ -25,16 +30,13 @@ class HomePageView(ListView):
                 main_condition = Q()
                 for word in keywords:
                     word_condition = Q(title__iregex=word)
-                    
                     if self.request.GET.get("in_text") == "on":
                         word_condition |= Q(description__iregex=word)
-                        
                     if self.request.GET.get("in_tags") == "on":
                         word_condition |= Q(tags__name__iregex=word)
-                        
                     main_condition |= word_condition
                 queryset = queryset.filter(main_condition).distinct()
-
+                
         category_slug = self.kwargs.get('category_slug')
         if category_slug:
             category = get_object_or_404(ProductCategory, slug=category_slug)
@@ -43,8 +45,12 @@ class HomePageView(ListView):
         tag_slug = self.kwargs.get('tag_slug')
         if tag_slug:
             queryset = queryset.filter(tags__slug=tag_slug)
-
-        return queryset.order_by("-created_at")
+            
+        queryset = queryset.annotate(
+            rating=F('likes_count') - F('dislikes_count')
+        )
+        
+        return queryset.order_by("-rating", "-created_at")
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -78,13 +84,17 @@ class PostListView(ListView):
                 for word in keywords:
                     word_condition = Q(title__iregex=word)
                     if self.request.GET.get("in_text") == "on":
-                        word_condition |= Q(text__iregex=word)
+                        word_condition |= Q(description__iregex=word)
                     if self.request.GET.get("in_tags") == "on":
                         word_condition |= Q(tags__name__iregex=word)
                     main_condition |= word_condition
                 queryset = queryset.filter(main_condition).distinct()
                 
-        return queryset.order_by("-created_at")
+        queryset = queryset.annotate(
+            rating=F('likes_count') - F('dislikes_count')
+        )
+        
+        return queryset.order_by("-rating", "-created_at")
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -107,7 +117,6 @@ class ProductTagListView(ListView):
         context = super().get_context_data(**kwargs)
         context['product_categories'] = ProductCategory.objects.all()
         context['current_tag'] = self.tag
-        # Явно передаем page_obj для тегов товаров
         context['page_obj'] = context['paginator'].get_page(self.request.GET.get('page'))
         return context
 
@@ -328,3 +337,69 @@ class UserLoginView(LoginView):
 class UserLogoutView(LogoutView):
     next_page = reverse_lazy('blog:home_page')
     http_method_names = ['get', 'post']
+
+@require_POST
+def post_like_toggle_view(request, post_id):
+    post = get_object_or_404(Post, id=post_id)
+    user = request.user
+    
+    has_liked = post.liked_by_users.filter(id=user.id).exists()
+    has_disliked = post.disliked_by_users.filter(id=user.id).exists()
+    
+    if has_liked:
+        # Пользователь нажал на лайк, который уже стоял -> Убираем лайк
+        post.liked_by_users.remove(user)
+        post.likes_count = max(0, post.likes_count - 1)
+        has_liked = False
+    else:
+        # Пользователь ставит новый лайк
+        post.liked_by_users.add(user)
+        post.likes_count += 1
+        has_liked = True
+        
+        # Если до этого стоял дизлайк -> Гасим его и уменьшаем счетчик дизлайков
+        if has_disliked:
+            post.disliked_by_users.remove(user)
+            post.dislikes_count = max(0, post.dislikes_count - 1)
+            has_disliked = False
+            
+    post.save()
+    return JsonResponse({
+        'likes_count': post.likes_count,
+        'dislikes_count': post.dislikes_count,
+        'has_liked': has_liked,
+        'has_disliked': has_disliked,
+    })
+
+@require_POST
+def post_dislike_toggle_view(request, post_id):
+    post = get_object_or_404(Post, id=post_id)
+    user = request.user
+    
+    has_disliked = post.disliked_by_users.filter(id=user.id).exists()
+    has_liked = post.liked_by_users.filter(id=user.id).exists()
+    
+    if has_disliked:
+        # Пользователь нажал на дизлайк, который уже стоял -> Убираем дизлайк
+        post.disliked_by_users.remove(user)
+        post.dislikes_count = max(0, post.dislikes_count - 1)
+        has_disliked = False
+    else:
+        # Пользователь ставит новый дизлайк
+        post.disliked_by_users.add(user)
+        post.dislikes_count += 1
+        has_disliked = True
+        
+        # Если до этого стоял лайк -> Гасим его и уменьшаем счетчик лайков
+        if has_liked:
+            post.liked_by_users.remove(user)
+            post.likes_count = max(0, post.likes_count - 1)
+            has_liked = False
+            
+    post.save()
+    return JsonResponse({
+        'dislikes_count': post.dislikes_count,
+        'likes_count': post.likes_count,
+        'has_disliked': has_disliked,
+        'has_liked': has_liked,
+    })

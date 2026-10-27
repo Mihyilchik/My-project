@@ -1,10 +1,14 @@
 {% extends "blog/base.html" %}
 {% load bootstrap_icons %}
+{% load static %}
 
 {% block page_title %}
     CryBloga | {{ post.title }}
 {% endblock page_title %}
 
+{% block scripts %}
+    <script src="{% static "blog/js/reactions.js" %}" type="module" defer></script>
+{% endblock scripts %}
 {% block page_content %}
 <a href="javascript:history.back()">&leftarrow; Назад</a>
 
@@ -55,7 +59,27 @@
         <span style="color: green; font-weight: bold;">Опубликован</span>
     {% endif %}
 </p>
+    <div id="postReactions" data-is-authenticated="{% if request.user.is_authenticated %}true{% else %}false{% endif %}" data-login-url="{% url 'users:login' %}" style="display: flex; gap: 12px; align-items: center; margin-top: 15px;">
+        <!-- Кнопка Лайка -->
+        <button id="likeBtn" 
+                class="btn {% if is_liked %}btn-success{% else %}btn-light text-muted{% endif %}" 
+                {% if request.user == post.author %}disabled{% endif %}
+                data-url="{% url 'blog:post_like' post.id %}" 
+                style="display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid #dee2e6; border-radius: 6px; font-weight: 500;">
+            {% bs_icon 'hand-thumbs-up-fill' %}
+            <span id="likesCount">{{ post.likes_count }}</span>
+        </button>
 
+        <!-- Кнопка Дизлайка -->
+        <button id="dislikeBtn" 
+                class="btn {% if is_disliked %}btn-danger{% else %}btn-light text-muted{% endif %}" 
+                {% if request.user == post.author %}disabled{% endif %}
+                data-url="{% url 'blog:post_dislike' post.id %}" 
+                style="display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid #dee2e6; border-radius: 6px; font-weight: 500;">
+            {% bs_icon 'hand-thumbs-down-fill' %}
+            <span id="dislikesCount">{{ post.dislikes_count }}</span>
+        </button>
+    </div>
 <!-- Чистый автор без дат, глазиков и цифр -->
 <p>
     Автор поста: <a href="{% url 'users:profile' %}">Посмотреть профиль</a> {{ post.author }}

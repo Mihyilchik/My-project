@@ -17,4 +17,6 @@ urlpatterns = [
     path('posts/<int:post_id>/remove/', views.PostDeleteView.as_view(), name='post_remove'),
     path('products/<int:product_id>/edit/', views.ProductUpdateView.as_view(), name='product_edit'),
     path('products/<int:product_id>/remove/', views.ProductDeleteView.as_view(), name='product_remove'),
+    path('posts/<int:post_id>/like/', views.post_like_toggle_view, name="post_like"),
+    path('posts/<int:post_id>/dislike/', views.post_dislike_toggle_view, name="post_dislike"),
 ]

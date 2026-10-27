@@ -39,7 +39,21 @@ class Post(models.Model):
         blank=True,
         verbose_name="Просмотрено пользователями"
     )
+    liked_by_users = models.ManyToManyField(
+        User,
+        related_name='liked_posts',
+        blank=True,
+        verbose_name="Лайки"
+    )
+    likes_count = models.IntegerField(default=0, verbose_name="Количество лайков")
 
+    disliked_by_users = models.ManyToManyField(
+        User,
+        related_name='disliked_posts',
+        blank=True,
+        verbose_name="Дизлайки"
+    )
+    dislikes_count = models.IntegerField(default=0, verbose_name="Количество дизлайков")
     class Meta:
         ordering = ['-created_at']
         verbose_name = 'пост'
