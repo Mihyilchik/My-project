@@ -1,58 +1,90 @@
 {% load bootstrap_icons %}
-<div class="p-4 mb-3 border rounded-3 bg-white shadow-sm text-dark">
-    <h2>
-        Заголовок поста: <a href="{{ post.get_absolute_url }}">{{ post.title }}</a>
-    </h2>
-    {% if request.user == post.author and request.resolver_match.url_name != 'profile' %}
-    <span class="badge rounded-pill bg-secondary bg-opacity-10 text-secondary border border-secondary border-opacity-25 mb-2 d-inline-block">
+<div class="p-4 mb-4 border rounded-3 bg-white shadow-sm text-dark position-relative">
     
-            {% bs_icon 'person-fill' extra_classes='me-1' %}
-            Мой пост
-        </span>
-    {% endif %}
-    {% if request.user in post.viewed_by_users.all %}
-        <div class="badge bg-primary mb-2">
-            Просмотрено
-        </div>
-    {% endif %}
+    <!-- Верхняя панель: статусы и метки (в один ряд) -->
+    <div class="d-flex flex-wrap gap-2 mb-3 align-items-center">
+        {% if request.user == post.author and request.resolver_match.url_name != 'profile' %}
+            <span class="badge rounded-pill bg-secondary bg-opacity-10 text-secondary border border-secondary border-opacity-25 py-1.5 px-2.5 small">
+                {% bs_icon 'person-fill' extra_classes='me-1' %}
+                Мой пост
+            </span>
+        {% endif %}
 
-    <p>Категория: <a href="{% url 'blog:category_posts' post.category.slug %}">{{ post.category }}</a></p>
-    <p>
-        Теги:
-        {% for tag in post.tags.all %}
-            {% if tag.slug %}
-                <a href="{{ tag.get_absolute_url }}">{{ tag }}{% if not forloop.last %}, {% endif %}</a>
-            {% else %}
-                <span>{{ tag.name }}</span>{% if not forloop.last %}, {% endif %}
-            {% endif %}
-        {% empty %}
-            нет тегов
-        {% endfor %}
+        <!-- Умеренная зеленая плашка вместо ядовито-синей -->
+        {% if request.user in post.viewed_by_users.all %}
+            <span class="badge rounded-pill bg-success bg-opacity-10 text-success border border-success border-opacity-25 py-1.5 px-2.5 small">
+                {% bs_icon 'check-circle-fill' extra_classes='me-1' %}
+                Просмотрено
+            </span>
+        {% endif %}
+    </div>
+
+        <!-- Чистое название поста с жестким ограничением длины -->
+    <h2 class="h3 mb-3 fw-bold text-dark text-break">
+        {{ post.title|truncatechars:60 }}
+    </h2>
+
+
+    <!-- Категория и теги в одну строку, чтобы сэкономить место -->
+    <div class="d-flex flex-wrap align-items-center gap-3 mb-3 text-muted small">
+        <div>
+            <span class="text-secondary">Категория:</span> 
+            <a href="{% url 'blog:category_posts' post.category.slug %}" class="text-decoration-none link-primary fw-medium ms-1">{{ post.category }}</a>
+        </div>
+        
+        <div class="d-flex align-items-center flex-wrap gap-1">
+            <span class="text-secondary me-1">Теги:</span>
+            {% for tag in post.tags.all %}
+                {% if tag.slug %}
+                    <a href="{% url 'blog:tag_posts' tag.slug %}" class="badge text-decoration-none fw-normal px-2.5 py-1.5 rounded-2 transition-all custom-tag">
+                        #{{ tag.name }}
+                    </a>
+                {% else %}
+                    <span class="badge text-muted fw-normal px-2.5 py-1.5 rounded-2 custom-tag-static">
+                        {{ tag.name }}
+                    </span>
+                {% endif %}
+            {% empty %}
+                <span class="text-muted small ms-1">нет тегов</span>
+            {% endfor %}
+        </div>
+
+        
+    </div>
+
+    <!-- Текст поста (тоже без лишних префиксов) -->
+    <p class="text-secondary mb-3" style="line-height: 1.6;">
+        {{ post.text|truncatechars:1000 }}
     </p>
-    <p>Текст поста: {{ post.text|truncatechars:1000 }}</p>
 
     {% if post.image %}
-        <div class="style" style="margin-top: 10px; margin-bottom: 10px;">
+        <div class="mt-2 mb-3 overflow-hidden rounded">
             <img src="{{ post.image.url }}" alt="{{ post.title }}" style="max-width: 100%; max-height: 300px; object-fit: cover;">
         </div>
     {% endif %}
 
-    <div style="margin-top: 10px; font-size: 90%;">
-        {% if is_profile %}
-            <!-- Логика для Личного Кабинета (Профиля) -->
-            {% if post.status == 'published' or post.status == 'active' %}
-                <!-- Если пост уже прошел модерацию и опубликован -->
-                <p style="margin-bottom: 2px;">Впервые опубликован: <span class="date-field">{{ post.created_at|date:"c" }}</span></p>
+    <!-- Нижняя панель: даты слева, кнопка «Подробнее» справа -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-end gap-3 mt-3 pt-3 border-top text-muted" style="font-size: 85%;">
+        <div>
+            {% if is_profile %}
+                {% if post.status == 'published' or post.status == 'active' %}
+                    <p class="mb-1">Впервые опубликован: <span class="date-field fw-medium">{{ post.created_at|date:"c" }}</span></p>
+                {% else %}
+                    <p class="mb-1">Отправлен на модерацию: <span class="date-field fw-medium">{{ post.created_at|date:"c" }}</span></p>
+                    <p class="mb-1">Статус: <span class="badge bg-warning text-dark fw-normal">Ожидает проверки</span></p>
+                {% endif %}
+                <p class="mb-0">Последнее изменение: <span class="date-field fw-medium">{{ post.updated_at|date:"c" }}</span></p>
             {% else %}
-                <!-- Если пост еще на проверке или в черновиках -->
-                <p style="margin-bottom: 2px;">Отправлен на модерацию: <span class="date-field">{{ post.created_at|date:"c" }}</span></p>
-                <p style="margin-bottom: 2px;">Статус: <span class="text-muted">Ожидает проверки</span></p>
+                <p class="mb-1">Впервые опубликован: <span class="date-field fw-medium">{{ post.created_at|date:"c" }}</span></p>
+                <p class="mb-0">Изменен (в последний раз): <span class="date-field fw-medium">{{ post.updated_at|date:"c" }}</span></p>
             {% endif %}
-            <p style="margin-bottom: 0;">Последнее изменение: <span class="date-field">{{ post.updated_at|date:"c" }}</span></p>
-        {% else %}
-            <!-- Логика для Общей Страницы Постов (тут только опубликованные) -->
-            <p style="margin-bottom: 2px;">Впервые опубликован: <span class="date-field">{{ post.created_at|date:"c" }}</span></p>
-            <p style="margin-bottom: 0;">Изменен (в последний раз): <span class="date-field">{{ post.updated_at|date:"c" }}</span></p>
-        {% endif %}
+        </div>
+        
+        <!-- Кнопка перехода к посту -->
+        <div>
+            <a href="{{ post.get_absolute_url }}" class="btn btn-outline-primary btn-sm px-3 fw-medium shadow-sm">
+                Подробнее {% bs_icon 'arrow-right' extra_classes='ms-1' %}
+            </a>
+        </div>
     </div>
 </div>

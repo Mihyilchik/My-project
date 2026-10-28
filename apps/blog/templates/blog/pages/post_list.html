@@ -58,8 +58,17 @@
 
     <!-- Блок выбора категорий -->
     <div class="d-flex align-items-center gap-4 my-3">
-        <h1 class="mb-0 fs-3">Все посты:</h1>
-        
+        <h2 class="mb-3 fw-bold">
+            {% if current_category %}
+                Посты по категории
+            {% elif current_tag %}
+                Посты с тегом: <span class="text-primary">#{{ current_tag.name }}</span>
+            {% else %}
+                Все посты:
+            {% endif %}
+        </h2>
+
+
         <div class="d-flex align-items-center gap-4 my-3">
             <nav class="nav cool-animated-nav border-0">
                 <a class="nav-link {% if not current_category_slug %}active{% else %}text-secondary{% endif %}" href="{% url 'blog:post_list' %}">Все</a>

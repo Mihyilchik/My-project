@@ -3,7 +3,7 @@
 {% load bootstrap_icons %}
 
 <!DOCTYPE HTML>
-<html lang="ru">
+<html lang="ru" class="h-100">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -16,9 +16,7 @@
     {% block styles %}{% endblock styles %}
     <link rel="stylesheet" href="{% static 'css/scroll-to-top.css' %}">
     {% block scripts %}{% endblock scripts %}
-</head>
 
-<body class="d-flex flex-column min-vh-100">
     <style>
         .cool-animated-nav .nav-link,
         .nav-pills .nav-link {
@@ -36,20 +34,42 @@
             background-color: #0d6efd !important;
             color: #fff !important;
         }
+
+        /* Современные стили для тегов контента */
+        .custom-tag {
+            font-size: 0.85rem;
+            background-color: #f3f4f6 !important;
+            color: #4b5563 !important;
+        }
+        .custom-tag:hover {
+            background-color: #e5e7eb !important;
+            color: #1f2937 !important;
+            transform: translateY(-1px);
+        }
+        .custom-tag-static {
+            font-size: 0.85rem;
+            background-color: #f3f4f6 !important;
+        }
+        .transition-all {
+            transition: all 0.2s ease-in-out;
+        }
     </style>
+</head>
+
+<body class="d-flex flex-column h-100 bg-light">
 
     <header>
-        <nav class="navbar navbar-expand-sm bg-dark" data-bs-theme="dark">
+        <nav class="navbar navbar-expand-sm navbar-dark bg-dark py-2" data-bs-theme="dark">
             <div class="container-fluid">
-                <a class="navbar-brand" href="{% url 'blog:home_page' %}">CryBloga</a>
+                <a class="navbar-brand fw-bold" href="{% url 'blog:home_page' %}">CryBloga</a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav">
-                    <span class="navbar-toggler icon"></span>
+                    <span class="navbar-toggler-icon"></span>
                 </button>
 
-                <div class="collapse navbar-collapse" id="navbarNav">
-                    <ul class="navbar-nav me-auto">
+                <div class="collapse navbar-collapse align-items-center" id="navbarNav">
+                    <ul class="navbar-nav me-auto align-items-center">
                         <li class="nav-item">
-                            <a class="nav-link {% if request.resolver_match.url_name == 'home_page' %}active{% endif %}" href="{% url 'blog:home_page' %}">
+                            <a class="nav-link d-flex align-items-center {% if request.resolver_match.url_name == 'home_page' %}active{% endif %}" href="{% url 'blog:home_page' %}">
                                 {% if request.resolver_match.url_name == 'home_page' %}
                                     {% bs_icon 'house-fill' extra_classes='me-1' %}
                                 {% else %}
@@ -59,7 +79,7 @@
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link {% if request.resolver_match.url_name == 'post_list' %}active{% endif %}" href="{% url 'blog:post_list' %}">
+                            <a class="nav-link d-flex align-items-center {% if request.resolver_match.url_name == 'post_list' %}active{% endif %}" href="{% url 'blog:post_list' %}">
                                 {% if request.resolver_match.url_name == 'post_list' %}
                                     {% bs_icon 'file-richtext-fill' extra_classes='me-1' %}
                                 {% else %}
@@ -69,7 +89,8 @@
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link {% if request.resolver_match.url_name == 'post_add' %}active{% endif %}" href="{% url 'blog:post_add' %}">
+                            <!-- ИСПРАВЛЕНО: Вернули русское слово "Пост" -->
+                            <a class="nav-link d-flex align-items-center {% if request.resolver_match.url_name == 'post_add' %}active{% endif %}" href="{% url 'blog:post_add' %}">
                                 {% if request.resolver_match.url_name == 'post_add' %}
                                     {% bs_icon 'plus-square-fill' extra_classes='me-1' %}
                                 {% else %}
@@ -80,10 +101,10 @@
                         </li>
                     </ul>
 
-                    <ul class="navbar-nav">
+                    <ul class="navbar-nav align-items-center gap-2">
                         {% if request.user.is_authenticated %}
                             <li class="nav-item">
-                                <a class="nav-link {% if request.resolver_match.url_name == 'profile' %}active{% endif %}" href="{% url 'users:profile' %}">
+                                <a class="nav-link d-flex align-items-center {% if request.resolver_match.url_name == 'profile' %}active{% endif %}" href="{% url 'users:profile' %}">
                                     {% if request.resolver_match.url_name == 'profile' and request.resolver_match.kwargs.username == request.user.username %}
                                         {% bs_icon 'person-fill' extra_classes='me-1' %}
                                     {% else %}
@@ -92,17 +113,18 @@
                                     {{ request.user }}
                                 </a>
                             </li>
-                            <li class="nav-item">
-                                <form class="nav-link" method="POST" action="{% url 'users:logout' %}">
+                            <!-- ИСПРАВЛЕНО: Кнопка "Выйти" обернута без ломания флекс-сетки навигации -->
+                            <li class="nav-item d-flex align-items-center">
+                                <form method="POST" action="{% url 'users:logout' %}" class="m-0 p-0">
                                     {% csrf_token %}
-                                    <button type="submit" class="btn text-muted border-0 p-0">
+                                    <button type="submit" class="btn btn-link nav-link d-flex align-items-center border-0 p-0 text-muted" style="text-decoration: none;">
                                         {% bs_icon 'box-arrow-left' extra_classes='me-1' %}Выйти
                                     </button>
                                 </form>
                             </li>
                         {% else %}
                             <li class="nav-item">
-                                <a class="nav-link {% if request.resolver_match.url_name == 'login' %}active{% endif %}" href="{% url 'users:login' %}">
+                                <a class="nav-link d-flex align-items-center {% if request.resolver_match.url_name == 'login' %}active{% endif %}" href="{% url 'users:login' %}">
                                     {% if request.resolver_match.url_name == 'login' %}
                                         {% bs_icon 'door-open-fill' extra_classes='me-1' %}
                                     {% else %}
@@ -112,7 +134,7 @@
                                 </a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link {% if request.resolver_match.url_name == 'register' %}active{% endif %}" href="{% url 'users:register' %}">
+                                <a class="nav-link d-flex align-items-center {% if request.resolver_match.url_name == 'register' %}active{% endif %}" href="{% url 'users:register' %}">
                                     {% if request.resolver_match.url_name == 'register' %}
                                         {% bs_icon 'person-fill-add' extra_classes='me-1' %}
                                     {% else %}
@@ -128,8 +150,19 @@
         </nav>
     </header>
 
-    <main class="flex-grow-1">{% block page_content %}{% endblock page_content %}</main>
-    <footer>&copy; Все права защищены 2026</footer>
+    <main class="flex-grow-1 py-4">
+        {% block page_content %}{% endblock page_content %}
+    </main>
+
+        <!-- Контрастный футер с принудительным центрированием текста -->
+    <footer class="bg-dark py-3 mt-auto w-100 border-top border-secondary border-opacity-25">
+        <div class="container text-center">
+            <p class="mb-0 text-white-50 small">&copy; Все права защищены 2026</p>
+        </div>
+    </footer>
+
+
+
     <button id="scrollToTopBtn" class="scroll-to-top disabled">
         {% bs_icon 'arrow-up' size='25px' %}
     </button>

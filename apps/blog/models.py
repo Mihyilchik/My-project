@@ -190,7 +190,8 @@ class Product(models.Model):
     image = models.ImageField(upload_to='product_images/', null=True, blank=True, verbose_name="Картинка товара")
     status = models.CharField(max_length=20, choices=PRODUCT_STATUS_CHOICES, default='pending', verbose_name="Статус")
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Дата добавления")
-
+    likes_count = models.PositiveIntegerField(default=0, verbose_name="Количество лайков")
+    dislikes_count = models.PositiveIntegerField(default=0, verbose_name="Количество дизлайков")
     category = models.ForeignKey(ProductCategory, on_delete=models.SET_NULL, null=True, blank=True, related_name='products')
     manufacturer = models.ForeignKey(Manufacturer, on_delete=models.PROTECT, null=True, blank=True, related_name='products')
     tags = models.ManyToManyField(ProductTag, related_name='products', blank=True, verbose_name="Теги")

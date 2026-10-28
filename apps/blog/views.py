@@ -9,8 +9,6 @@ from .forms import ProductForm, PostForm
 from django.db.models import F, Q
 from django.http import JsonResponse
 from django.views.decorators.http import require_POST
-from django.db.models import Count
-from django.db.models.functions import Coalesce
 
 
 
@@ -76,6 +74,7 @@ class PostListView(ListView):
     def get_queryset(self):
         queryset = Post.objects.filter(status='published').select_related('category', 'author').prefetch_related('tags')
         
+        # Фильтрация по поиску
         search_query = self.request.GET.get("q")
         if search_query:
             keywords = [word.strip() for word in search_query.split(",") if word.strip()]
@@ -83,24 +82,39 @@ class PostListView(ListView):
                 main_condition = Q()
                 for word in keywords:
                     word_condition = Q(title__iregex=word)
-                    if self.request.GET.get("in_text") == "on":
-                        word_condition |= Q(description__iregex=word)
-                    if self.request.GET.get("in_tags") == "on":
-                        word_condition |= Q(tags__name__iregex=word)
                     main_condition |= word_condition
                 queryset = queryset.filter(main_condition).distinct()
+                
+        # Фильтрация по категории
+        category_slug = self.kwargs.get('category_slug')
+        if category_slug:
+            self.category = get_object_or_404(Category, slug=category_slug)
+            queryset = queryset.filter(category=self.category)
+        else:
+            self.category = None
+
+        # ДОБАВЛЕНО: Фильтрация по тегу в списке постов
+        tag_slug = self.kwargs.get('tag_slug')
+        if tag_slug:
+            self.tag = get_object_or_404(Tag, slug=tag_slug)
+            queryset = queryset.filter(tags=self.tag)
+        else:
+            self.tag = None
                 
         queryset = queryset.annotate(
             rating=F('likes_count') - F('dislikes_count')
         )
-        
         return queryset.order_by("-rating", "-created_at")
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['categories'] = Category.objects.all()
+        context['current_category'] = self.category
+        context['current_tag'] = getattr(self, 'tag', None) # Передаем тег в шаблон
         context['search_performed'] = 'q' in self.request.GET
         return context
+
+
 
 
 class ProductTagListView(ListView):
@@ -150,16 +164,32 @@ class ProductUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
 
     def form_valid(self, form):
         product = form.save(commit=False)
+        # Если это создание товара и у него есть владелец, привязываем текущего юзера
+        if not hasattr(product, 'owner') or not product.owner_id:
+            product.owner = self.request.user
         product.save()
-        product.tags.clear()
-        tags_string = form.cleaned_data.get('tags_input')
-        if tags_string:
-            tag_names = [t.strip().lower() for t in tags_string.split(',') if t.strip()]
-            for tag_name in tag_names:
-                tag, _ = ProductTag.objects.get_or_create(name=tag_name)
-                product.tags.add(tag)
+        
+        # Жесткая очистка и создание чистых независимых тегов для ТОВАРОВ
+        if 'tags_input' in form.cleaned_data:
+            product.tags.clear()
+            tags_string = form.cleaned_data.get('tags_input')
+            if tags_string:
+                # Разбиваем строку по запятым и пробелам, очищаем от мусора
+                raw_string = tags_string.replace(',', ' ')
+                tag_names = [t.strip().lower().replace('*', '') for t in raw_string.split() if t.strip()]
+                
+                for tag_element in tag_names:
+                    if tag_element:
+                        # Используем безопасный фильтр, чтобы избежать MultipleObjectsReturned
+                        existing_tags = ProductTag.objects.filter(name=tag_element)
+                        if existing_tags.exists():
+                            tag = existing_tags.first()
+                        else:
+                            tag = ProductTag.objects.create(name=tag_element)
+                        
+                        product.tags.add(tag)
+                        
         return redirect('blog:home_page')
-
 
 class ProductDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
     model = Product
@@ -267,8 +297,39 @@ class PostAddView(LoginRequiredMixin, CreateView):
         return context
 
     def form_valid(self, form):
-        form.instance.author = self.request.user
-        return super().form_valid(form)
+        post = form.save(commit=False)
+        if not hasattr(post, 'author') or not post.author_id:
+            post.author = self.request.user
+        
+        # Если редактируем, сбрасываем статус на черновик
+        if self.request.resolver_match.url_name == 'post_edit':
+            post.status = 'draft'
+            
+        post.save()
+        
+        # Безопасная логика привязки тегов, устойчивая к дубликатам в БД
+        if 'tags_input' in form.cleaned_data:
+            post.tags.clear()
+            tags_string = form.cleaned_data.get('tags_input')
+            if tags_string:
+                raw_string = tags_string.replace(',', ' ')
+                tag_names = [t.strip().lower().replace('*', '') for t in raw_string.split() if t.strip()]
+                for tag_element in tag_names:
+                    if tag_element:
+                        # АНАЛИТИЧЕСКИЙ ФИКС: вместо get_or_create используем безопасный фильтр .filter()
+                        existing_tags = Tag.objects.filter(name=tag_element)
+                        if existing_tags.exists():
+                            # Если нашли дубликаты — просто берем самый первый из них
+                            tag = existing_tags.first()
+                        else:
+                            # Если тега вообще нет — создаем новый
+                            tag = Tag.objects.create(name=tag_element)
+                        
+                        post.tags.add(tag)
+                        
+        if self.request.resolver_match.url_name == 'post_edit':
+            return redirect('blog:post_detail', post_slug=post.slug)
+        return redirect(self.success_url)
 
 
 class PostUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
@@ -288,24 +349,44 @@ class PostUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
             "h1": "Редактирование поста",
             "submit_button_text": "Сохранить"
         })
-        if 'tags_input' in context['form'].fields and hasattr(self.object, 'tags'):
-            context['form'].fields['tags_input'].initial = ", ".join([tag.name for tag in self.object.tags.all()])
+        if 'tags_input' in context['form'].fields:
+            context['form'].initial['tags_input'] = ", ".join([tag.name for tag in self.object.tags.all()])
         return context
 
     def form_valid(self, form):
         post = form.save(commit=False)
-        post.status = 'draft'
+        if not hasattr(post, 'author') or not post.author_id:
+            post.author = self.request.user
+        
+        # Если редактируем, сбрасываем статус на черновик
+        if self.request.resolver_match.url_name == 'post_edit':
+            post.status = 'draft'
+            
         post.save()
+        
+        # Безопасная логика привязки тегов, устойчивая к дубликатам в БД
         if 'tags_input' in form.cleaned_data:
-            if hasattr(post, 'tags'):
-                post.tags.clear()
+            post.tags.clear()
             tags_string = form.cleaned_data.get('tags_input')
             if tags_string:
-                tag_names = [t.strip().lower() for t in tags_string.split(',') if t.strip()]
-                for tag_name in tag_names:
-                    tag, _ = Tag.objects.get_or_create(name=tag_name)
-                    post.tags.add(tag)
-        return redirect('blog:post_detail', post_slug=post.slug)
+                raw_string = tags_string.replace(',', ' ')
+                tag_names = [t.strip().lower().replace('*', '') for t in raw_string.split() if t.strip()]
+                for tag_element in tag_names:
+                    if tag_element:
+                        # АНАЛИТИЧЕСКИЙ ФИКС: вместо get_or_create используем безопасный фильтр .filter()
+                        existing_tags = Tag.objects.filter(name=tag_element)
+                        if existing_tags.exists():
+                            # Если нашли дубликаты — просто берем самый первый из них
+                            tag = existing_tags.first()
+                        else:
+                            # Если тега вообще нет — создаем новый
+                            tag = Tag.objects.create(name=tag_element)
+                        
+                        post.tags.add(tag)
+                        
+        if self.request.resolver_match.url_name == 'post_edit':
+            return redirect('blog:post_detail', post_slug=post.slug)
+        return redirect(self.success_url)
 
 
 class PostDeleteView(DeleteView):
@@ -347,17 +428,14 @@ def post_like_toggle_view(request, post_id):
     has_disliked = post.disliked_by_users.filter(id=user.id).exists()
     
     if has_liked:
-        # Пользователь нажал на лайк, который уже стоял -> Убираем лайк
         post.liked_by_users.remove(user)
         post.likes_count = max(0, post.likes_count - 1)
         has_liked = False
     else:
-        # Пользователь ставит новый лайк
         post.liked_by_users.add(user)
         post.likes_count += 1
         has_liked = True
-        
-        # Если до этого стоял дизлайк -> Гасим его и уменьшаем счетчик дизлайков
+
         if has_disliked:
             post.disliked_by_users.remove(user)
             post.dislikes_count = max(0, post.dislikes_count - 1)
@@ -380,17 +458,14 @@ def post_dislike_toggle_view(request, post_id):
     has_liked = post.liked_by_users.filter(id=user.id).exists()
     
     if has_disliked:
-        # Пользователь нажал на дизлайк, который уже стоял -> Убираем дизлайк
         post.disliked_by_users.remove(user)
         post.dislikes_count = max(0, post.dislikes_count - 1)
         has_disliked = False
     else:
-        # Пользователь ставит новый дизлайк
         post.disliked_by_users.add(user)
         post.dislikes_count += 1
         has_disliked = True
         
-        # Если до этого стоял лайк -> Гасим его и уменьшаем счетчик лайков
         if has_liked:
             post.liked_by_users.remove(user)
             post.likes_count = max(0, post.likes_count - 1)

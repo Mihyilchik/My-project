@@ -33,7 +33,7 @@
                 <div class="col-12 col-md-3 d-flex gap-3 justify-content-start align-items-center ps-md-2">
                     <div class="form-check small mb-0">
                         <input class="form-check-input" type="checkbox" name="in_text" id="inText" {% if request.GET.in_text %}checked{% endif %}>
-                        <label class="form-check-label text-secondary" for="inText">В тексте</label>
+                        <label class="form-check-label text-secondary" for="inText">В описании</label>
                     </div>
                     <div class="form-check small mb-0">
                         <input class="form-check-input" type="checkbox" name="in_tags" id="inTag" {% if request.GET.in_tags %}checked{% endif %}>
@@ -104,9 +104,20 @@
                         </p>
                         
                         {% if product.tags.all %}
-                            <div class="mb-3">
+                            <div class="d-flex align-items-center flex-wrap gap-1 mt-2">
                                 {% for tag in product.tags.all %}
-                                    <a href="{% url 'blog:product_tag_posts' tag.slug %}" class="badge bg-light text-dark border text-decoration-none me-1">#{{ tag.name }}</a>
+                                    {% if tag.slug %}
+                                        <!-- Ссылка на фильтрацию товаров по конкретному тегу -->
+                                        <a href="{% url 'blog:product_tag_posts' tag.slug %}" class="badge text-decoration-none fw-normal px-2 py-1 rounded-2 transition-all custom-tag">
+                                            #{{ tag.name }}
+                                        </a>
+                                    {% else %}
+                                        <span class="badge text-muted fw-normal px-2 py-1 rounded-2 custom-tag-static">
+                                            {{ tag.name }}
+                                        </span>
+                                    {% endif %}
+                                {% empty %}
+                                    <span class="text-muted small">нет тегов</span>
                                 {% endfor %}
                             </div>
                         {% endif %}
