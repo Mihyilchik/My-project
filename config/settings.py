@@ -154,3 +154,9 @@ MAILERS = {
 
 LOGIN_URL = 'users:login'
 DEFAULT_LOGIN_REDIRECT_URL = 'users:profile' 
+
+
+AUTHENTICATION_BACKENDS = [
+    'django.contrib.auth.backends.ModelBackend',
+    'apps.users.auth_backend.EmailOrUsernameBackend',
+]

@@ -104,7 +104,7 @@
                     <ul class="navbar-nav align-items-center gap-2">
                         {% if request.user.is_authenticated %}
                             <li class="nav-item">
-                                <a class="nav-link d-flex align-items-center {% if request.resolver_match.url_name == 'profile' %}active{% endif %}" href="{% url 'users:profile' %}">
+                                <a class="nav-link d-flex align-items-center {% if request.resolver_match.url_name == 'profile' %}active{% endif %}" href="{% url 'users:profile' username=request.user.username %}">
                                     {% if request.resolver_match.url_name == 'profile' and request.resolver_match.kwargs.username == request.user.username %}
                                         {% bs_icon 'person-fill' extra_classes='me-1' %}
                                     {% else %}

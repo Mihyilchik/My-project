@@ -1,59 +1,67 @@
-from django.contrib.auth import login as auth_login, logout as auth_logout
-from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
-from django.shortcuts import redirect, render
-from django.views.decorators.http import require_POST
-from django.contrib.auth.decorators import login_required
+from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.views import LoginView as BaseLoginView, LogoutView as BaseLogoutView
 from django.core.paginator import Paginator
-from apps.blog.models import Product 
+from django.urls import reverse_lazy
+from django.views.generic import CreateView, DetailView
+from django.views.generic.list import MultipleObjectMixin
+from apps.users.forms import CustomAuthenticationForm
 
-user = get_user_model()
-
-def register_view(request):
-    form = UserCreationForm(request.POST or None)
-    if request.method == "POST":
-        if form.is_valid():
-            form.save()
-            return redirect('users:login')
-    return render(request, 'users/pages/register.html', {'form': form})
+User = get_user_model()
 
 
-def login_view(request):
-    form = AuthenticationForm(data=request.POST or None)
-    if request.method == "POST":
-        if form.is_valid():
-            auth_login(request, form.get_user())
-            next_url = request.GET.get('next', 'users:profile')
-            return redirect(next_url)
-    return render(request, 'users/pages/login.html', {'form': form})
+class RegisterView(CreateView):
+    template_name = 'users/pages/register.html'
+    form_class = UserCreationForm
+    success_url = reverse_lazy('users:login')
 
 
-@login_required
-def profile_view(request):
-    user_posts = request.user.posts.all()
-    user_products = Product.objects.filter(owner=request.user)
+class LoginView(BaseLoginView):
+    template_name = 'users/pages/login.html'
+    authentication_form = CustomAuthenticationForm
 
-    # Меняем количество постов на 3
-    posts_paginator = Paginator(user_posts, 3)
-    posts_page_number = request.GET.get('posts_page')
-    posts_page_obj = posts_paginator.get_page(posts_page_number)
-
-    # Меняем количество товаров на 6
-    products_paginator = Paginator(user_products, 6)
-    products_page_number = request.GET.get('products_page')
-    products_page_obj = products_paginator.get_page(products_page_number)
-
-    context = {
-        'posts': posts_page_obj,
-        'products': products_page_obj,
-        'posts_page_obj': posts_page_obj,
-        'products_page_obj': products_page_obj,
-    }
-    return render(request, 'users/pages/profile.html', context)
+    def get_success_url(self):
+        next_url = self.request.GET.get('next')
+        if next_url:
+            return next_url
+        return reverse_lazy(settings.DEFAULT_LOGIN_REDIRECT_URL, kwargs={'username': self.request.user.username})
 
 
+class LogoutView(BaseLogoutView):
+    next_page = reverse_lazy('blog:home_page')
 
-@require_POST
-def logout_view(request):
-    auth_logout(request)
-    return redirect("blog:home_page")
+
+class ProfileView(DetailView, MultipleObjectMixin):
+    model = User
+    slug_url_kwarg = 'username'
+    slug_field = 'username'
+    template_name = 'users/pages/profile.html'
+    context_object_name = 'user'
+    paginate_by = 3 
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        return queryset.prefetch_related('posts', 'products')
+
+    def get_context_data(self, **kwargs):
+        user = self.object
+        
+        posts_list = user.posts.all()
+        
+        context = super().get_context_data(object_list=posts_list, **kwargs)
+        
+        context['posts'] = context['page_obj']
+        context['posts_page_obj'] = context['page_obj']
+        
+        products_list = user.products.all()
+        p_page = self.request.GET.get('products_page', 1)
+        products_paginator = Paginator(products_list, 6)
+        
+        context['products'] = products_paginator.get_page(p_page)
+        context['products_page_obj'] = context['products']
+        
+        if 'object_list' in context:
+            del context['object_list']
+            
+        return context
