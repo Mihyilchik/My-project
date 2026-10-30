@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.views import LoginView as BaseLoginView, LogoutView as BaseLogoutView
@@ -16,16 +17,24 @@ class RegisterView(CreateView):
     form_class = UserCreationForm
     success_url = reverse_lazy('users:login')
 
+    def form_valid(self, form):
+        messages.success(self.request, "Вы успешно зарегистрировались! Теперь вы можете войти.")
+        return super().form_valid(form)
+
 
 class LoginView(BaseLoginView):
     template_name = 'users/pages/login.html'
     authentication_form = CustomAuthenticationForm
 
+    def form_invalid(self, form):
+        messages.warning(self.request, "Ошибка входа! Проверьте логин и пароль.")
+        return super().form_invalid(form)
+
     def get_success_url(self):
         next_url = self.request.GET.get('next')
         if next_url:
             return next_url
-        return reverse_lazy(settings.DEFAULT_LOGIN_REDIRECT_URL, kwargs={'username': self.request.user.username})
+        return reverse_lazy('blog:home_page')
 
 
 class LogoutView(BaseLogoutView):
@@ -46,9 +55,7 @@ class ProfileView(DetailView, MultipleObjectMixin):
 
     def get_context_data(self, **kwargs):
         user = self.object
-        
         posts_list = user.posts.all()
-        
         context = super().get_context_data(object_list=posts_list, **kwargs)
         
         context['posts'] = context['page_obj']
@@ -58,7 +65,11 @@ class ProfileView(DetailView, MultipleObjectMixin):
         p_page = self.request.GET.get('products_page', 1)
         products_paginator = Paginator(products_list, 6)
         
-        context['products'] = products_paginator.get_page(p_page)
+        try:
+            context['products'] = products_paginator.page(p_page)
+        except Exception:
+            context['products'] = products_paginator.page(1)
+            
         context['products_page_obj'] = context['products']
         
         if 'object_list' in context:
