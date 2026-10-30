@@ -1,3 +1,4 @@
+from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect
 from django.views.generic import ListView, DetailView, CreateView, UpdateView, DeleteView
 from django.urls import reverse_lazy
@@ -188,7 +189,7 @@ class ProductUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
                             tag = ProductTag.objects.create(name=tag_element)
                         
                         product.tags.add(tag)
-                        
+        messages.success(self.request, 'Пост успешно добавлен!')
         return redirect('blog:home_page')
 
 class ProductDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
