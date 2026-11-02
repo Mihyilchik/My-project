@@ -197,7 +197,14 @@ class Product(models.Model):
     tags = models.ManyToManyField(ProductTag, related_name='products', blank=True, verbose_name="Теги")
 
     def get_absolute_url(self):
-        return reverse('blog:product_detail', kwargs={'product_slug': self.slug})
+        return reverse('blog:product_detail', kwargs={'product_id': self.id})
+
+    favorited_by = models.ManyToManyField(
+        User,
+        related_name='favorite_products',
+        blank=True,
+        verbose_name="В избранном у пользователей"
+    )
 
     views = models.PositiveIntegerField(default=0, verbose_name="Просмотры")
     viewed_by_users = models.ManyToManyField(

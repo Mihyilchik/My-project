@@ -7,74 +7,202 @@
 
 {% block page_content %}
 <div class="container my-4">
-    <a href="javascript:history.back()" class="text-decoration-none">&leftarrow; Назад</a>
-    <h1 class="mt-3 mb-2">{{ product.title }}</h1>
-    
-    <div style="color: #6c757d; font-size: 0.9rem; margin-bottom: 20px; display: inline-flex; flex-direction: column; gap: 5px;">
-        {% if request.user in product.viewed_by_users.all %}
-            <div style="display: inline-flex; align-items: center; gap: 5px; font-size: 0.85rem;">
-                <svg xmlns="http://w3.org" width="14" height="14" fill="currentColor" class="bi bi-person" viewBox="0 0 16 16">
-                    <path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6m2-3a2 2 0 1 1-4 0 2 2 0 0 1 4 0m4 8c0 1-1 1-1 1H3s-1 0-1-1 1-4 6-4 6 3 6 4m-1-.004c-.001-.246-.154-.986-.832-1.664C11.516 10.68 10.289 10 8 10s-3.516.68-4.168 1.332c-.678.678-.83 1.418-.832 1.664z"/>
-                </svg>
-                <span>Вы уже просматривали этот товар</span>
-            </div>
-        {% endif %}
-    </div>
-    <div style="color: #6c757d; font-size: 0.9rem; margin-bottom: 20px; display: inline-flex; flex-direction: column; gap: 5px;">
-        <div style="display: inline-flex; align-items: center; gap: 5px;">
-            {% bs_icon 'eye' %} {{ product.views }}
-            {% if product.views == 1 %}
-                просмотр
-            {% elif product.views >= 2 and product.views <= 4 %}
-                просмотра
-            {% else %}
-                просмотров
-            {% endif %}
-        </div>
-    </div>
-
-    {% if product.image %}
-        <div class="mb-4 d-flex justify-content-center bg-light p-3 rounded-3" style="max-height: 500px; overflow: hidden; border-radius: 8px;">
-            <img src="{{ product.image.url }}" alt="{{ product.title }}" style="max-width: 100%; max-height: 450px; object-fit: contain;">
-        </div>
-    {% endif %}
-
+    <!-- Ссылка назад -->
     <div class="mb-4">
-        <h4>Описание товара:</h4>
-        <p style="font-size: 1.1rem; line-height: 1.6;">{{ product.description }}</p>
+        <a href="javascript:history.back()" class="btn btn-outline-primary d-inline-flex align-items-center rounded-2 px-3 py-1.5 small text-decoration-none">
+            {% bs_icon 'arrow-left' extra_classes='me-1' %} Назад
+        </a>
     </div>
 
-    <div class="mb-4 border-top pt-3">
-        <h3 class="text-success fw-bold">{{ product.price }} руб.</h3>
-    </div>
+    <div class="row g-4">
+        <!-- ЛЕВАЯ КОЛОНКА: Изображение товара -->
+        <div class="col-md-6 col-lg-5">
+            <div class="card border-0 shadow-sm overflow-hidden text-center p-3 bg-white rounded-3">
+                {% if product.image %}
+                    <img src="{{ product.image.url }}" alt="{{ product.title }}" class="img-fluid rounded-3" style="max-height: 450px; object-fit: contain;">
+                {% else %}
+                    <div class="d-flex align-items-center justify-content-center bg-light text-muted rounded-3" style="height: 350px;">
+                        {% bs_icon 'image' extra_classes='fs-1 text-secondary' %}
+                    </div>
+                {% endif %}
+            </div>
+        </div>
 
-    <div class="bg-light p-3 rounded-3 mb-4" style="font-size: 0.95rem;">
-        <p class="mb-2"><strong>Продавец:</strong> {{ product.owner.username }}</p>
-        {% if product.category %}
-            <p class="mb-2"><strong>Категория:</strong> <span class="badge bg-secondary">{{ product.category.name }}</span></p>
-        {% endif %}
-        {% if product.manufacturer %}
-            <p class="mb-2"><strong>Производитель:</strong> {{ product.manufacturer.name }} ({{ product.manufacturer.country }})</p>
-            {% if product.manufacturer.website %}
-                <p class="mb-0"><strong>Сайт производителя:</strong> <a href="{{ product.manufacturer.website }}" target="_blank">перейти</a></p>
+        <!-- ПРАВАЯ КОЛОНКА: Название, Избранное, Описание -->
+        <div class="col-md-6 col-lg-7 d-flex flex-column justify-content-between">
+            <div>
+                <!-- Название и Блок Избранного -->
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-2">
+                    <h1 class="h2 fw-bold text-dark mb-0">{{ product.title }}</h1>
+                    
+                    <div class="d-flex align-items-center gap-2">
+                        {% if request.user in product.viewed_by_users.all %}
+                            <span class="badge bg-light text-secondary border px-2 py-1.5 align-middle small" style="font-size: 0.8rem;">
+                                {% bs_icon 'check2' extra_classes='me-1 text-success' %} Вы просматривали
+                            </span>
+                        {% endif %}
+
+                        <button id="favorite-btn" 
+                                data-url="{% url 'blog:product_favorite_toggle' product.id %}"
+                                class="btn {% if request.user in product.favorited_by.all %}btn-danger{% else %}btn-outline-secondary{% endif %} d-inline-flex align-items-center shadow-sm px-3 py-1.5 transition-all">
+                            <span id="favorite-icon" class="me-1 d-flex align-items-center">
+                                {% if request.user in product.favorited_by.all %}
+                                    {% bs_icon 'heart-fill' %}
+                                {% else %}
+                                    {% bs_icon 'heart' %}
+                                {% endif %}
+                            </span>
+                            <span id="favorite-text" class="small fw-semibold">
+                                {% if request.user in product.favorited_by.all %}В избранном{% else %}В избранное{% endif %}
+                            </span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Цена -->
+                <div class="mb-4">
+                    <span class="h1 fw-extrabold text-success">{{ product.price }}</span>
+                    <span class="h3 fw-bold text-success ms-1">руб.</span>
+                </div>
+
+                <!-- Описание -->
+                <div class="mb-4">
+                    <h5 class="fw-bold text-secondary">Описание товара</h5>
+                    <p class="text-dark bg-light p-3 rounded-3 border-start border-primary border-3" style="white-space: pre-line;">
+                        {{ product.description }}
+                    </p>
+                </div>
+            </div>
+                        <!-- Нижняя часть: Характеристики (бывший колхоз) -->
+            <div class="border-top pt-4 mt-auto">
+                <h5 class="fw-bold text-secondary mb-3">Характеристики и продавец</h5>
+                <div class="row row-cols-1 row-cols-sm-2 g-3 bg-white p-3 rounded-3 border shadow-sm">
+                    <div class="col">
+                        <span class="text-muted d-block small">Продавец</span>
+                        <strong class="text-dark">{% bs_icon 'person' extra_classes='me-1 text-muted' %}{{ product.owner.username }}</strong>
+                    </div>
+
+                    {% if product.category %}
+                    <div class="col">
+                        <span class="text-muted d-block small">Категория</span>
+                        <a href="{% url 'blog:product_category_posts' product.category.slug %}" class="text-decoration-none fw-semibold">
+                            {{ product.category.name }}
+                        </a>
+                    </div>
+                    {% endif %}
+
+                    {% if product.manufacturer %}
+                    <div class="col">
+                        <span class="text-muted d-block small">Производитель</span>
+                        <strong class="text-dark">{{ product.manufacturer.name }}</strong> 
+                        <span class="text-muted small">({{ product.manufacturer.country }})</span>
+                        {% if product.manufacturer.website %}
+                            <a href="{{ product.manufacturer.website }}" target="_blank" class="d-inline-flex align-items-center ms-2 small text-decoration-none">
+                                {% bs_icon 'box-arrow-up-right' extra_classes='me-1' %}Сайт
+                            </a>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+
+                    {% if product.tags.all %}
+                    <div class="col-12 mt-2">
+                        <span class="text-muted d-block small mb-1">Теги</span>
+                        <div class="d-flex flex-wrap gap-1">
+                            {% for tag in product.tags.all %}
+                                <a href="{% url 'blog:product_tag_posts' tag.slug %}" class="badge bg-secondary-subtle text-secondary border text-decoration-none px-2 py-1">
+                                    #{{ tag.name }}
+                                </a>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Редактирование / Удаление для владельца -->
+            {% if request.user == product.owner %}
+                <div class="mt-4 pt-3 d-flex gap-2">
+                    <a href="{% url 'blog:product_edit' product.id %}" class="btn btn-sm btn-outline-warning">{% bs_icon 'pencil' extra_classes='me-1' %} Редактировать</a>
+                    <a href="{% url 'blog:product_remove' product.id %}" class="btn btn-sm btn-outline-danger">{% bs_icon 'trash' extra_classes='me-1' %} Удалить</a>
+                </div>
             {% endif %}
-        {% endif %}
+        </div>
     </div>
-
-    {% if product.tags.all %}
-        <div class="mb-4">
-            <strong>Теги:</strong>
-            {% for tag in product.tags.all %}
-                <a href="{% url 'blog:product_tag_posts' tag.slug %}" class="badge bg-light text-dark border text-decoration-none me-1">#{{ tag.name }}</a>
-            {% endfor %}
-        </div>
-    {% endif %}
-
-    {% if request.user == product.owner %}
-        <div class="border-top pt-3">
-            <a href="{% url 'blog:product_edit' product.id %}" class="btn btn-primary me-2">Редактировать</a>
-            <a href="{% url 'blog:product_remove' product.id %}" class="btn btn-danger">Удалить</a>
-        </div>
-    {% endif %}
 </div>
+
+<!-- Модальное окно авторизации (всплывает, если кликнул гость) -->
+<div class="modal fade" id="authModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header border-0 pb-0">
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-center pt-0 pb-4">
+                <div class="text-danger mb-3">
+                    {% bs_icon 'exclamation-circle' extra_classes='fs-1' %}
+                </div>
+                <h4 class="fw-bold mb-2">Требуется авторизация</h4>
+                <p class="text-muted mb-4">Чтобы добавлять товары в избранное, пожалуйста, войдите в свой профиль.</p>
+                <a href="/login/" class="btn btn-primary px-4 py-2 w-100 rounded-3 fw-bold">Войти в аккаунт</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Скрипт отправки AJAX запроса на бэкенд -->
+<script>
+document.getElementById('favorite-btn').addEventListener('click', function(e) {
+    e.preventDefault();
+    const btn = this;
+    const url = btn.getAttribute('data-url');
+    
+    fetch(url, {
+        method: 'POST',
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRFToken': '{{ csrf_token }}'
+        }
+    })
+    .then(response => {
+        if (response.status === 401) {
+            const authModal = new bootstrap.Modal(document.getElementById('authModal'));
+            authModal.show();
+            throw new Error('Unauthorized');
+        }
+        return response.json();
+    })
+    .then(data => {
+        if (data.status === 'success') {
+            const iconSpan = document.getElementById('favorite-icon');
+            const textSpan = document.getElementById('favorite-text');
+            
+            if (data.is_favorited) {
+                btn.classList.remove('btn-outline-secondary');
+                btn.classList.add('btn-danger');
+                iconSpan.innerHTML = `{% bs_icon 'heart-fill' %}`;
+                textSpan.innerText = 'В избранном';
+            } else {
+                btn.classList.remove('btn-danger');
+                btn.classList.add('btn-outline-secondary');
+                iconSpan.innerHTML = `{% bs_icon 'heart' %}`;
+                textSpan.innerText = 'В избранное';
+            }
+        }
+    })
+    .catch(error => {
+        if (error.message !== 'Unauthorized') {
+            console.error('Ошибка:', error);
+        }
+    });
+});
+</script>
+<style>
+    /* этот стиль меняет серую рамку и текст на красный при наведении */
+    .btn-outline-secondary:hover {
+        background-color: #dc3545 !important;
+        border-color: #dc3545 !important;
+        color: #fff !important;
+    }
+</style>
+
 {% endblock page_content %}

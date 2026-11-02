@@ -10,7 +10,7 @@ from .forms import ProductForm, PostForm
 from django.db.models import F, Q
 from django.http import JsonResponse
 from django.views.decorators.http import require_POST
-
+from django.http import JsonResponse
 
 
 class HomePageView(ListView):
@@ -479,3 +479,30 @@ def post_dislike_toggle_view(request, post_id):
         'has_disliked': has_disliked,
         'has_liked': has_liked,
     })
+
+@require_POST
+def product_favorite_toggle_view(request, product_id):
+    if not request.user.is_authenticated:
+        return JsonResponse({
+            'status': 'unauthorized',
+            'message': 'Для добавления товаров в избранное необходимо войти в аккаунт.'
+        }, status=401)
+    
+    product = get_object_or_404(Product, id=product_id)
+    user = request.user
+    
+    if product.favorited_by.filter(id=user.id).exists():
+        product.favorited_by.remove(user)
+        is_favorited = False
+        message = f'Товар "{product.title}" успешно удален из избранного.'
+    else:
+        product.favorited_by.add(user)
+        is_favorited = True
+        message = f'Товар "{product.title}" успешно добавлен в избранное.'
+        
+    return JsonResponse({
+        'status': 'success',
+        'is_favorited': is_favorited,
+        'message': message
+    })
+
