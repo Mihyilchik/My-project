@@ -102,27 +102,35 @@
                     </ul>
 
                     <ul class="navbar-nav align-items-center gap-2">
-                        {% if request.user.is_authenticated %}
-                            <li class="nav-item">
-                                <a class="nav-link d-flex align-items-center {% if request.resolver_match.url_name == 'profile' %}active{% endif %}" href="{% url 'users:profile' username=request.user.username %}">
-                                    {% if request.resolver_match.url_name == 'profile' and request.resolver_match.kwargs.username == request.user.username %}
-                                        {% bs_icon 'person-fill' extra_classes='me-1' %}
-                                    {% else %}
-                                        {% bs_icon 'person' extra_classes='me-1' %}
-                                    {% endif %}
-                                    {{ request.user }}
-                                </a>
-                            </li>
-                            <!-- ИСПРАВЛЕНО: Кнопка "Выйти" обернута без ломания флекс-сетки навигации -->
-                            <li class="nav-item d-flex align-items-center">
-                                <form method="POST" action="{% url 'users:logout' %}" class="m-0 p-0">
-                                    {% csrf_token %}
-                                    <button type="submit" class="btn btn-link nav-link d-flex align-items-center border-0 p-0 text-muted" style="text-decoration: none;">
-                                        {% bs_icon 'box-arrow-left' extra_classes='me-1' %}Выйти
-                                    </button>
-                                </form>
-                            </li>
-                        {% else %}
+                            {% if request.user.is_authenticated %}
+                                <li class="nav-item dropdown list-unstyled ms-auto position-relative" style="width: 170px;">
+                                    <a class="nav-link d-flex align-items-center justify-content-center text-white w-100" href="#" id="navbarDropdown" role="button" aria-expanded="false">
+                                        {% bs_icon 'person-circle' size='1.2rem' extra_classes='me-2' %}
+                                        <span>{{ request.user.username }}</span>
+                                    </a>
+                                    <ul class="dropdown-menu shadow" aria-labelledby="navbarDropdown" style="margin-top: 0; width: 170px; position: absolute; left: 0; right: 0;">
+                                        <li>
+                                            <a class="dropdown-item d-flex align-items-center" href="{% url 'users:profile' username=request.user.username %}">
+                                                {% bs_icon 'person-vcard' extra_classes='me-2' %} Мой профиль
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a class="dropdown-item d-flex align-items-center" href="#">
+                                                {% bs_icon 'gear' extra_classes='me-2' %} Настройки
+                                            </a>
+                                        </li>
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li>
+                                            <form action="{% url 'users:logout' %}" method="POST" class="px-2 m-0">
+                                                {% csrf_token %}
+                                                <button type="submit" class="btn btn-sm btn-danger w-100 d-flex align-items-center justify-content-center">
+                                                    {% bs_icon 'box-arrow-left' extra_classes='me-1' %} Выйти
+                                                </button>
+                                            </form>
+                                        </li>
+                                    </ul>
+                                </li>
+                            {% else %}
                             <li class="nav-item">
                                 <a class="nav-link d-flex align-items-center {% if request.resolver_match.url_name == 'login' %}active{% endif %}" href="{% url 'users:login' %}">
                                     {% if request.resolver_match.url_name == 'login' %}
@@ -169,6 +177,17 @@
 
     <script src="{% static 'js/base.js' %}"></script>
     <script src="{% static 'js/format-dates.js' %}"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const dropdownEl = document.querySelector('.nav-item.dropdown');
+            const dropdownMenu = document.querySelector('.dropdown-menu');
+            
+            if (dropdownEl && dropdownMenu) {
+                dropdownEl.addEventListener('mouseenter', () => dropdownMenu.classList.add('show'));
+                dropdownEl.addEventListener('mouseleave', () => dropdownMenu.classList.remove('show'));
+            }
+        });
+    </script>
     {% if messages %}
     <div class="position-fixed bottom-0 end-0 p-3">
         {% for message in messages %}
