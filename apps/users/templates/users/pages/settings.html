@@ -1,0 +1,86 @@
+{% extends "blog/base.html" %}
+{% block page_title %}Настройки аккаунта{% endblock page_title %}
+
+{% block page_content %}
+<div class="container mt-4" style="max-width: 850px;">
+    <h2 class="mb-1">Настройки аккаунта</h2>
+    <p class="text-muted small mb-4">Управляйте своими личными данными и отображением разделов сайта</p>
+
+    <!-- Форма основных настроек и кастомизации -->
+    <form method="post" class="mb-5">
+        {% csrf_token %}
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white fw-bold text-secondary pt-3 pb-2 border-bottom-0">
+                Основные настройки
+            </div>
+            <div class="card-body pt-0">
+                <div class="mb-4">
+                    <label class="form-label fw-semibold">{{ form.username.label }}</label>
+                    {{ form.username }}
+                    {% if form.username.errors %}
+                        <div class="text-danger small mt-1">{{ form.username.errors.0 }}</div>
+                    {% endif %}
+                </div>
+
+                <h5 class="border-bottom pb-2 mb-3 text-dark fw-bold">Кастомизация отображения</h5>
+                
+                <div class="row g-3">
+                    <!-- Блок: В личном профиле -->
+                    <div class="col-md-6">
+                        <div class="p-3 bg-light rounded-3 h-100 border">
+                            <span class="fw-bold d-block mb-3 text-primary">⚙️ В личном профиле:</span>
+                            <div class="mb-3">
+                                <label class="form-label small text-muted mb-1">{{ form.profile_products_nav.label }}</label>
+                                {{ form.profile_products_nav }}
+                            </div>
+                            <div class="mb-1">
+                                <label class="form-label small text-muted mb-1">{{ form.profile_posts_nav.label }}</label>
+                                {{ form.profile_posts_nav }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Блок: На страницах сайта -->
+                    <div class="col-md-6">
+                        <div class="p-3 bg-light rounded-3 h-100 border">
+                            <span class="fw-bold d-block mb-3 text-success">🌐 На страницах сайта:</span>
+                            <div class="mb-3">
+                                <label class="form-label small text-muted mb-1">{{ form.site_products_nav.label }}</label>
+                                {{ form.site_products_nav }}
+                            </div>
+                            <div class="mb-1">
+                                <label class="form-label small text-muted mb-1">{{ form.site_posts_nav.label }}</label>
+                                {{ form.site_posts_nav }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <button type="submit" class="btn btn-primary mt-4 px-4 shadow-sm">Сохранить изменения</button>
+            </div>
+        </div>
+    </form>
+
+    <!-- Форма безопасности и смены пароля -->
+    <form method="post">
+        {% csrf_token %}
+        <div class="card shadow-sm mb-5">
+            <div class="card-header bg-white fw-bold text-secondary pt-3 pb-2 border-bottom-0">
+                Безопасность и пароль
+            </div>
+            <div class="card-body pt-0">
+                {% for field in password_form %}
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" {{ field.id_for_label }}>{{ field.label }}</label>
+                        <input type="{{ field.field.widget.input_type }}" name="{{ field.html_name }}" class="form-control {% if field.errors %}is-invalid{% endif %}" id="{{ field.id_for_label }}">
+                        {% for error in field.errors %}
+                            <div class="invalid-feedback">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                {% endfor %}
+                <button type="submit" class="btn btn-outline-dark px-4 mt-2">Обновить пароль</button>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock page_content %}

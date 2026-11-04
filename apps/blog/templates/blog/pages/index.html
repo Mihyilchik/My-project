@@ -6,6 +6,10 @@
     CryBloga | Главная
 {% endblock page_title %}
 
+{% block styles %}
+    <link rel="stylesheet" href="{% static 'css/blog/post_list.css' %}">
+{% endblock styles %}
+
 {% block page_content %}
 <div class="container my-4">
     <h1 class="mb-4">Главная страница</h1>
@@ -50,11 +54,10 @@
             </form>
         </div>
     </div>
-
     {% if not search_performed %}
     <div class="mb-5">
         <h5 class="text-muted mb-3">Категории товаров:</h5>
-        <div class="d-flex cool-animated-nav border-bottom pb-3 gap-2">
+        <div class="d-flex cool-animated-nav border-bottom pb-3 gap-2 flex-wrap">
             <a class="nav-link cool-category-link text-dark {% if not current_category_slug and not current_tag %}active{% endif %}" href="{% url 'blog:home_page' %}">Все товары</a>
             {% if not current_tag %}
                 {% for cat in product_categories %}
@@ -73,163 +76,57 @@
         <h2 class="mb-4">Список товаров</h2>
     {% endif %}
 
-    <div class="row row-cols-1 row-cols-md-3 g-4">
-        {% for product in products %}
-            <div class="col">
-                <div class="card h-100 shadow-sm border-0 bg-white rounded-3 overflow-hidden">
-                    
-                    <div class="position-relative text-center overflow-hidden" style="height: 200px; width: 100%;">
-                        {% if product.image %}
-                            <!-- ФОН ВЫНЕСЕН ИЗ ССЫЛКИ: Теперь он гарантированно растягивается со всех 4 сторон, закрывая весь блок карточки -->
-                            <div style="background-image: url('{{ product.image.url }}'); background-size: cover; background-position: center; width: 100%; height: 100%; filter: blur(15px); position: absolute; top: 0; left: 0; z-index: 1;"></div>
-                        {% endif %}
-
-                        <!-- Ссылка на клик: содержит только четкую картинку по центру или заглушку -->
-                        <a href="{% url 'blog:product_detail' product.id %}" class="d-flex align-items-center justify-content-center w-100 h-100 text-decoration-none" style="position: relative; z-index: 2;">
-                            {% if product.image %}
-                                <!-- Четкая картинка товара строго по центру поверх размытого фона -->
-                                <img src="{{ product.image.url }}" alt="{{ product.title }}" style="max-width: 100%; max-height: 100%; object-fit: contain;">
-                            {% else %}
-                                <div class="text-muted d-flex align-items-center justify-content-center h-100 w-100 bg-light border-bottom">
-                                    Нет изображения
-                                </div>
-                            {% endif %}
-                        </a>
-
-                        <!-- КРУПНОЕ СЕРДЕЧКО: выведено на самый верхний слой (z-index: 3) -->
-                        <button type="button" 
-                                class="btn p-0 position-absolute top-0 end-0 favorite-btn border-0 bg-transparent" 
-                                data-product-id="{{ product.id }}" 
-                                style="z-index: 20; width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; margin-top: 8px; margin-end: 8px;"
-                                title="Добавить в избранное">
-                            <!-- transform: scale(1.6) увеличивает саму площадь фигуры в 1.6 раза во все стороны строго из её центра -->
-                            <span style="font-size: 1.8rem; line-height: 1; transform: scale(1.6); transform-origin: center; filter: drop-shadow(0px 2px 4px rgba(0,0,0,0.6)); display: inline-block;">
-                                {% if user in product.favorited_by.all %}
-                                    {% bs_icon 'heart-fill' extra_classes='text-danger' %}
-                                {% else %}
-                                    {% bs_icon 'heart' extra_classes='text-white' %}
-                                {% endif %}
-                            </span>
-                        </button>
-                    </div>
-                            
-                    <div class="card-body d-flex flex-column">
-                        <div class="d-flex justify-content-between align-items-start mb-2">
-                            <h5 class="card-title mb-0 text-dark fw-bold">
-                                <a href="{% url 'blog:product_detail' product.id %}" class="text-decoration-none text-dark hover-primary">{{ product.title }}</a>
-                            </h5>
-                            {% if product.category %}
-                                <span class="badge bg-secondary text-white">{{ product.category.name }}</span>
-                            {% endif %}
-                        </div>
-
-                        <p class="card-text text-muted flex-grow-1" style="font-size: 0.95rem;">
-                            {{ product.description }}
-                        </p>
-                        
-                        {% if product.tags.all %}
-                            <div class="d-flex align-items-center flex-wrap gap-1 mt-2">
-                                {% for tag in product.tags.all %}
-                                    {% if tag.slug %}
-                                        <!-- Ссылка на фильтрацию товаров по конкретному тегу -->
-                                        <a href="{% url 'blog:product_tag_posts' tag.slug %}" class="badge text-decoration-none fw-normal px-2 py-1 rounded-2 transition-all custom-tag">
-                                            #{{ tag.name }}
-                                        </a>
-                                    {% else %}
-                                        <span class="badge text-muted fw-normal px-2 py-1 rounded-2 custom-tag-static">
-                                            {{ tag.name }}
-                                        </span>
-                                    {% endif %}
-                                {% empty %}
-                                    <span class="text-muted small">нет тегов</span>
-                                {% endfor %}
-                            </div>
-                        {% endif %}
-                        
-                        <div class="border-top pt-3 mt-2" style="font-size: 0.85rem;">
-                            <p class="mb-1 text-secondary">
-                                <strong>Продавец:</strong> {{ product.owner.username }}
-                            </p>
-                            {% if product.manufacturer %}
-                                <p class="mb-1 text-secondary">
-                                    <strong>Производитель:</strong> {{ product.manufacturer.name }} <span class="text-muted">({{ product.manufacturer.country }})</span>
-                                </p>
-                                {% if product.manufacturer.website %}
-                                    <p class="mb-1 text-secondary">
-                                        <strong>Сайт производителя:</strong> <a href="{{ product.manufacturer.website }}" target="_blank">перейти</a>
-                                    </p>
-                                {% endif %}
-                            {% endif %}
-                        </div>
-
-                        <div class="d-flex justify-content-between align-items-center mt-3 border-top pt-3">
-                            <span class="fs-5 fw-bold text-success">{{ product.price }} руб.</span>
-                            
-                            <div class="btn-group">
-                                {% if product.owner == user %}
-                                    <a href="{% url 'blog:product_edit' product.id %}" class="btn btn-sm btn-outline-primary">Редактировать</a>
-                                    <a href="{% url 'blog:product_remove' product.id %}" class="btn btn-sm btn-outline-danger">Удалить</a>
-                                {% endif %}
-                            </div>
-                        </div>
-                    </div>
-
+    <div class="row row-cols-1 row-cols-md-3 g-4 products-container">
+            {% include 'blog/includes/product_cards.html' %}
+        </div>
+        {% if products_nav_mode == 'infinite' and page_obj.has_next %}
+            <div class="loading text-center my-4" 
+                    data-type="products"
+                    data-next-url="?page={{ page_obj.next_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.in_text %}&in_text=on{% endif %}{% if request.GET.in_tags %}&in_tags=on{% endif %}{% if current_category_slug %}&category_slug={{ current_category_slug }}{% endif %}">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Загрузка...</span>
                 </div>
             </div>
-        {% empty %}
-            <div class="col-12">
-                {% if search_performed %}
-                    <div class="alert alert-warning text-center p-4 my-4 border-0 shadow-sm" role="alert">
-                        {% bs_icon 'exclamation-circle' size='24px' extra_classes='mb-2 d-block text-warning' %}
-                        <strong>По вашему запросу ничего не найдено.</strong><br>
-                        <span class="text-muted small">Попробуйте изменить формулировку или сбросить фильтры.</span>
-                    </div>
-                {% else %}
-                    <p class="text-muted">Товары в этой категории или с таким тегом пока не добавлены.</p>
-                {% endif %}
-            </div>
-        {% endfor %}
+        {% else %}
+            {% include "blog/includes/pagination.html" %}
+        {% endif %}
     </div>
-    
-    {% include "blog/includes/pagination.html" %}
-</div>
 <script>
-document.addEventListener('DOMContentLoaded', function() {
-    document.querySelectorAll('.favorite-btn').forEach(button => {
-        button.addEventListener('click', function(e) {
-            e.preventDefault();
-            e.stopPropagation(); // Изолирует клик, чтобы не переходить по ссылке на картинке
-            
-            const productId = this.getAttribute('data-product-id');
-            const url = `/products/${productId}/favorite/`;
-            
-            fetch(url, {
-                method: 'POST',
-                headers: {
-                    'X-Requested-With': 'XMLHttpRequest',
-                    'X-CSRFToken': '{{ csrf_token }}' || getCookie('csrftoken')
-                }
-            })
-            .then(response => {
-                if (response.status === 401) {
-                    alert('Для добавления в избранное необходимо авторизоваться.');
-                    return;
-                }
-                return response.status === 200 ? response.json() : null;
-            })
-            .then(data => {
-                if (data && data.status === 'success') {
-                    const iconSpan = this.querySelector('span');
-                    if (data.is_favorited) {
-                        iconSpan.innerHTML = `{% bs_icon 'heart-fill' extra_classes='text-danger' %}`;
-                    } else {
-                        iconSpan.innerHTML = `{% bs_icon 'heart' extra_classes='text-white' %}`;
-                    }
-                }
-            })
-            .catch(error => console.error('Error Favorites AJAX:', error));
-        });
-    });
+document.addEventListener('click', function(e) {
+    const button = e.target.closest('.favorite-btn');
+    if (!button) return; // Если клик был не по кнопке избранного, ничего не делаем
+
+    e.preventDefault();
+    e.stopPropagation(); // Изолирует клик, чтобы не переходить по ссылке на картинке
+    
+    const productId = button.getAttribute('data-product-id');
+    const url = `/products/${productId}/favorite/`;
+    
+    fetch(url, {
+        method: 'POST',
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRFToken': '{{ csrf_token }}' || getCookie('csrftoken')
+        }
+    })
+    .then(response => {
+        if (response.status === 401) {
+            alert('Для добавления в избранное необходимо авторизоваться.');
+            return;
+        }
+        return response.status === 200 ? response.json() : null;
+    })
+    .then(data => {
+        if (data && data.status === 'success') {
+            const iconSpan = button.querySelector('span');
+            if (data.is_favorited) {
+                iconSpan.innerHTML = `{% bs_icon 'heart-fill' extra_classes='text-danger' %}`;
+            } else {
+                iconSpan.innerHTML = `{% bs_icon 'heart' extra_classes='text-white' %}`;
+            }
+        }
+    })
+    .catch(error => console.error('Error Favorites AJAX:', error));
 });
 
 function getCookie(name) {

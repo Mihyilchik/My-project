@@ -8,10 +8,9 @@ from django.contrib.auth.forms import AuthenticationForm
 from .models import Post, Category, Product, ProductCategory, Tag, ProductTag
 from .forms import ProductForm, PostForm
 from django.db.models import F, Q
-from django.http import JsonResponse
+from django.http import JsonResponse, HttpResponse
 from django.views.decorators.http import require_POST
-from django.http import JsonResponse
-
+from django.template.loader import render_to_string
 
 class HomePageView(ListView):
     model = Product
@@ -55,6 +54,13 @@ class HomePageView(ListView):
         context = super().get_context_data(**kwargs)
         context['product_categories'] = ProductCategory.objects.all()
         context['current_category_slug'] = self.kwargs.get('category_slug')
+        context['current_tag_slug'] = self.kwargs.get('tag_slug')
+        
+        if self.kwargs.get('category_slug'):
+            context['current_category'] = get_object_or_404(ProductCategory, slug=self.kwargs.get('category_slug'))
+        else:
+            context['current_category'] = None
+            
         context['current_tag'] = self.kwargs.get('tag_slug')
         context['page_obj'] = context['paginator'].get_page(self.request.GET.get('page'))
         
@@ -62,8 +68,27 @@ class HomePageView(ListView):
         context['in_text'] = self.request.GET.get('in_text')
         context['in_tags'] = self.request.GET.get('in_tags')
         context['search_performed'] = 'q' in self.request.GET
-        
+
+        if self.request.user.is_authenticated and hasattr(self.request.user, 'profile'):
+            context['products_nav_mode'] = self.request.user.profile.site_products_nav
+        else:
+            context['products_nav_mode'] = 'buttons'
         return context
+
+    def get(self, request, *args, **kwargs):
+        self.object_list = self.get_queryset()
+        context = self.get_context_data()
+        
+        if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+            html = render_to_string('blog/includes/product_cards.html', context, request=request)
+            next_url = ''
+            if context['page_obj'].has_next():
+                query = request.GET.copy()
+                query['page'] = context['page_obj'].next_page_number()
+                next_url = '?' + query.urlencode()
+            return JsonResponse({'html': html, 'next_url': next_url})
+            
+        return self.render_to_response(context)
 
 
 class PostListView(ListView):
@@ -75,7 +100,6 @@ class PostListView(ListView):
     def get_queryset(self):
         queryset = Post.objects.filter(status='published').select_related('category', 'author').prefetch_related('tags')
         
-        # Фильтрация по поиску
         search_query = self.request.GET.get("q")
         if search_query:
             keywords = [word.strip() for word in search_query.split(",") if word.strip()]
@@ -86,7 +110,6 @@ class PostListView(ListView):
                     main_condition |= word_condition
                 queryset = queryset.filter(main_condition).distinct()
                 
-        # Фильтрация по категории
         category_slug = self.kwargs.get('category_slug')
         if category_slug:
             self.category = get_object_or_404(Category, slug=category_slug)
@@ -94,7 +117,6 @@ class PostListView(ListView):
         else:
             self.category = None
 
-        # ДОБАВЛЕНО: Фильтрация по тегу в списке постов
         tag_slug = self.kwargs.get('tag_slug')
         if tag_slug:
             self.tag = get_object_or_404(Tag, slug=tag_slug)
@@ -111,11 +133,32 @@ class PostListView(ListView):
         context = super().get_context_data(**kwargs)
         context['categories'] = Category.objects.all()
         context['current_category'] = self.category
-        context['current_tag'] = getattr(self, 'tag', None) # Передаем тег в шаблон
+        context['current_tag'] = getattr(self, 'tag', None)
         context['search_performed'] = 'q' in self.request.GET
+        
+        context['current_category_slug'] = self.category.slug if self.category else None
+        context['current_tag_slug'] = self.tag.slug if self.tag else None
+
+        if self.request.user.is_authenticated and hasattr(self.request.user, 'profile'):
+            context['posts_nav_mode'] = self.request.user.profile.site_posts_nav
+        else:
+            context['posts_nav_mode'] = 'buttons'
         return context
 
-
+    def get(self, request, *args, **kwargs):
+        self.object_list = self.get_queryset()
+        context = self.get_context_data()
+        
+        if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+            html = render_to_string('blog/includes/post_cards.html', context, request=request)
+            next_url = ''
+            if context['page_obj'].has_next():
+                query = request.GET.copy()
+                query['page'] = context['page_obj'].next_page_number()
+                next_url = '?' + query.urlencode()
+            return JsonResponse({'html': html, 'next_url': next_url})
+            
+        return self.render_to_response(context)
 
 
 class ProductTagListView(ListView):
@@ -133,8 +176,28 @@ class ProductTagListView(ListView):
         context['product_categories'] = ProductCategory.objects.all()
         context['current_tag'] = self.tag
         context['page_obj'] = context['paginator'].get_page(self.request.GET.get('page'))
+        
+        context['current_category_slug'] = None
+        context['current_tag_slug'] = self.tag.slug
+
+        if self.request.user.is_authenticated and hasattr(self.request.user, 'profile'):
+            context['products_nav_mode'] = self.request.user.profile.site_products_nav
+        else:
+            context['products_nav_mode'] = 'buttons'
         return context
 
+    def get(self, request, *args, **kwargs):
+        self.object_list = self.get_queryset()
+        context = self.get_context_data()
+        if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+            html = render_to_string('blog/includes/product_cards.html', context, request=request)
+            next_url = ''
+            if context['page_obj'].has_next():
+                query = request.GET.copy()
+                query['page'] = context['page_obj'].next_page_number()
+                next_url = '?' + query.urlencode()
+            return JsonResponse({'html': html, 'next_url': next_url})
+        return self.render_to_response(context)
 
 
 class ProductUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
@@ -165,29 +228,24 @@ class ProductUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
 
     def form_valid(self, form):
         product = form.save(commit=False)
-        # Если это создание товара и у него есть владелец, привязываем текущего юзера
         if not hasattr(product, 'owner') or not product.owner_id:
             product.owner = self.request.user
         product.save()
         
-        # Жесткая очистка и создание чистых независимых тегов для ТОВАРОВ
         if 'tags_input' in form.cleaned_data:
             product.tags.clear()
             tags_string = form.cleaned_data.get('tags_input')
             if tags_string:
-                # Разбиваем строку по запятым и пробелам, очищаем от мусора
                 raw_string = tags_string.replace(',', ' ')
                 tag_names = [t.strip().lower().replace('*', '') for t in raw_string.split() if t.strip()]
                 
                 for tag_element in tag_names:
                     if tag_element:
-                        # Используем безопасный фильтр, чтобы избежать MultipleObjectsReturned
                         existing_tags = ProductTag.objects.filter(name=tag_element)
                         if existing_tags.exists():
                             tag = existing_tags.first()
                         else:
                             tag = ProductTag.objects.create(name=tag_element)
-                        
                         product.tags.add(tag)
         messages.success(self.request, 'Пост успешно добавлен!')
         return redirect('blog:home_page')
@@ -217,13 +275,35 @@ class CategoryPostsView(ListView):
         context = super().get_context_data(**kwargs)
         context['categories'] = Category.objects.all()
         context['current_category'] = self.category
+        
+        context['current_category_slug'] = self.category.slug
+        context['current_tag_slug'] = None
+
+        if self.request.user.is_authenticated and hasattr(self.request.user, 'profile'):
+            context['posts_nav_mode'] = self.request.user.profile.site_posts_nav
+        else:
+            context['posts_nav_mode'] = 'buttons'
         return context
+
+    def get(self, request, *args, **kwargs):
+        self.object_list = self.get_queryset()
+        context = self.get_context_data()
+        if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+            html = render_to_string('blog/includes/post_cards.html', context, request=request)
+            next_url = ''
+            if context['page_obj'].has_next():
+                query = request.GET.copy()
+                query['page'] = context['page_obj'].next_page_number()
+                next_url = '?' + query.urlencode()
+            return JsonResponse({'html': html, 'next_url': next_url})
+        return self.render_to_response(context)
 
 
 class TagPostsView(ListView):
     model = Post
     template_name = 'blog/pages/post_list.html'
     context_object_name = 'posts'
+    paginate_by = 5
 
     def get_queryset(self):
         self.tag = get_object_or_404(Tag, slug=self.kwargs['tag_slug'])
@@ -233,7 +313,28 @@ class TagPostsView(ListView):
         context = super().get_context_data(**kwargs)
         context['categories'] = Category.objects.all()
         context['tag'] = self.tag
+        
+        context['current_category_slug'] = None
+        context['current_tag_slug'] = self.tag.slug
+
+        if self.request.user.is_authenticated and hasattr(self.request.user, 'profile'):
+            context['posts_nav_mode'] = self.request.user.profile.site_posts_nav
+        else:
+            context['posts_nav_mode'] = 'buttons'
         return context
+
+    def get(self, request, *args, **kwargs):
+        self.object_list = self.get_queryset()
+        context = self.get_context_data()
+        if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+            html = render_to_string('blog/includes/post_cards.html', context, request=request)
+            next_url = ''
+            if context['page_obj'].has_next():
+                query = request.GET.copy()
+                query['page'] = context['page_obj'].next_page_number()
+                next_url = '?' + query.urlencode()
+            return JsonResponse({'html': html, 'next_url': next_url})
+        return self.render_to_response(context)
 
 
 class PostDetailView(DetailView):
@@ -302,13 +403,11 @@ class PostAddView(LoginRequiredMixin, CreateView):
         if not hasattr(post, 'author') or not post.author_id:
             post.author = self.request.user
         
-        # Если редактируем, сбрасываем статус на черновик
         if self.request.resolver_match.url_name == 'post_edit':
             post.status = 'draft'
             
         post.save()
         
-        # Безопасная логика привязки тегов, устойчивая к дубликатам в БД
         if 'tags_input' in form.cleaned_data:
             post.tags.clear()
             tags_string = form.cleaned_data.get('tags_input')
@@ -317,15 +416,11 @@ class PostAddView(LoginRequiredMixin, CreateView):
                 tag_names = [t.strip().lower().replace('*', '') for t in raw_string.split() if t.strip()]
                 for tag_element in tag_names:
                     if tag_element:
-                        # АНАЛИТИЧЕСКИЙ ФИКС: вместо get_or_create используем безопасный фильтр .filter()
                         existing_tags = Tag.objects.filter(name=tag_element)
                         if existing_tags.exists():
-                            # Если нашли дубликаты — просто берем самый первый из них
                             tag = existing_tags.first()
                         else:
-                            # Если тега вообще нет — создаем новый
                             tag = Tag.objects.create(name=tag_element)
-                        
                         post.tags.add(tag)
                         
         if self.request.resolver_match.url_name == 'post_edit':
@@ -359,13 +454,11 @@ class PostUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
         if not hasattr(post, 'author') or not post.author_id:
             post.author = self.request.user
         
-        # Если редактируем, сбрасываем статус на черновик
         if self.request.resolver_match.url_name == 'post_edit':
             post.status = 'draft'
             
         post.save()
         
-        # Безопасная логика привязки тегов, устойчивая к дубликатам в БД
         if 'tags_input' in form.cleaned_data:
             post.tags.clear()
             tags_string = form.cleaned_data.get('tags_input')
@@ -374,15 +467,11 @@ class PostUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
                 tag_names = [t.strip().lower().replace('*', '') for t in raw_string.split() if t.strip()]
                 for tag_element in tag_names:
                     if tag_element:
-                        # АНАЛИТИЧЕСКИЙ ФИКС: вместо get_or_create используем безопасный фильтр .filter()
                         existing_tags = Tag.objects.filter(name=tag_element)
                         if existing_tags.exists():
-                            # Если нашли дубликаты — просто берем самый первый из них
                             tag = existing_tags.first()
                         else:
-                            # Если тега вообще нет — создаем новый
                             tag = Tag.objects.create(name=tag_element)
-                        
                         post.tags.add(tag)
                         
         if self.request.resolver_match.url_name == 'post_edit':
@@ -505,4 +594,3 @@ def product_favorite_toggle_view(request, product_id):
         'is_favorited': is_favorited,
         'message': message
     })
-

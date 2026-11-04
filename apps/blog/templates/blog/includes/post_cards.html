@@ -1,0 +1,18 @@
+{% load bootstrap_icons %}
+{% if posts %}
+    {% for post in posts %}
+        <div class="col-12">
+            {% include 'blog/includes/post_container.html' %}
+        </div>
+    {% endfor %}
+{% else %}
+    {% if search_performed %}
+        <div class="alert alert-warning text-center p-4 my-4 border-0 shadow-sm" role="alert">
+            {% bs_icon 'exclamation-circle' size='24px' extra_classes='mb-2 d-block text-warning' %}
+            <strong>По вашему запросу ничего не найдено.</strong><br>
+            <span class="text-muted small">Попробуйте изменить формулировку или сбросить фильтры.</span>
+        </div>
+    {% else %}
+        <p class="text-muted text-center py-4">Постов еще нет. Загляните позже!</p>
+    {% endif %}
+{% endif %}

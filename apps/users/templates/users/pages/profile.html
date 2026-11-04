@@ -37,54 +37,106 @@
         </li>
     </ul>
 
-    <!-- СОДЕРЖИМОЕ ВКЛАДОК -->
+            <!-- СОДЕРЖИМОЕ ВКЛАДОК -->
     <div class="tab-content bg-white p-2" id="profileTabsContent">
         
         <!-- Вкладка ТОВАРОВ -->
         <div class="tab-pane fade show active" id="products-content" role="tabpanel" aria-labelledby="products-tab">
-            {% if products %}
-                <div class="row row-cols-1 row-cols-md-3 g-4">
-                    {% for product in products %}
-                        <div class="col">
-                            <div class="card h-100 shadow-sm border-light">
-                                <div class="card-body">
-                                    <h5 class="card-title fw-bold text-dark">{{ product.title }}</h5>
-                                    <p class="card-text text-muted small">{{ product.description|truncatewords:12 }}</p>
-                                    <p class="card-text fw-bold mb-0" style="color: #198754; font-size: 1.1rem;">Цена: {{ product.price }} руб.</p>
-                                </div>
-                                <div class="card-footer bg-transparent border-top-0 pt-0">
-                                    <span class="badge bg-light text-secondary border p-2">Добавлен: {{ product.created_at|date:"d.m.Y" }}</span>
-                                </div>
-                            </div>
-                        </div>
-                    {% endfor %}
+            
+            <!-- Контейнер существует всегда, JS будет добавлять новые элементы сюда -->
+            <div class="row row-cols-1 row-cols-md-3 g-4 products-container">
+                <!-- Подключаем наш новый партиал с карточками товаров -->
+                {% include 'users/includes/profile_product_cards.html' %}
+            </div>
+            
+            <!-- Блок навигации для ТОВАРОВ (вынесен ИЗ контейнера) -->
+            {% if profile_products_nav == 'infinite' and products_page_obj.has_next %}
+                <div class="loading text-center my-4" 
+                    data-type="products" 
+                    data-next-url="?fetch=products&products_page={{ products_page_obj.next_page_number }}{% if posts_page_obj.number > 1 %}&page={{ posts_page_obj.number }}{% endif %}">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Загрузка...</span>
+                    </div>
                 </div>
-            {% else %}
-                <div class="alert alert-light border text-center py-5 text-muted">
-                    У вас пока нет добавленных товаров.
-                </div>
+            {% elif profile_products_nav == 'buttons' and products_page_obj.has_other_pages %}
+                <!-- ПАГИНАЦИЯ (Кнопки) для товаров -->
+                <nav aria-label="Навигация по товарам" class="mt-4">
+                    <ul class="pagination justify-content-center">
+                        {% if products_page_obj.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?products_page=1{% if posts_page_obj.number > 1 %}&page={{ posts_page_obj.number }}{% endif %}">В начало</a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="?products_page={{ products_page_obj.previous_page_number }}{% if posts_page_obj.number > 1 %}&page={{ posts_page_obj.number }}{% endif %}">Назад</a>
+                            </li>
+                        {% endif %}
+                        
+                        <li class="page-item disabled">
+                            <span class="page-link">Стр. {{ products_page_obj.number }} из {{ products_page_obj.paginator.num_pages }}</span>
+                        </li>
+                        
+                        {% if products_page_obj.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?products_page={{ products_page_obj.next_page_number }}{% if posts_page_obj.number > 1 %}&page={{ posts_page_obj.number }}{% endif %}">Вперёд</a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="?products_page={{ products_page_obj.paginator.num_pages }}{% if posts_page_obj.number > 1 %}&page={{ posts_page_obj.number }}{% endif %}">В конец</a>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
             {% endif %}
         </div>
 
         <!-- Вкладка ПОСТОВ -->
         <div class="tab-pane fade" id="posts-content" role="tabpanel" aria-labelledby="posts-tab">
-            {% if posts %}
-                <div class="row g-4">
-                    {% for post in posts %}
-                        <div class="col-12">
-                            {% include 'blog/includes/post_container.html' with is_profile=True %}
-                        </div>
-                    {% endfor %}
+            
+            <!-- Контейнер существует всегда, JS будет добавлять новые элементы сюда -->
+            <div class="row g-4 posts-container">
+                <!-- Подключаем наш новый партиал с карточками постов -->
+                {% include 'users/includes/profile_post_cards.html' %}
+            </div>
+            
+            <!-- Блок навигации для ПОСТОВ (вынесен ИЗ контейнера) -->
+            {% if profile_posts_nav == 'infinite' and posts_page_obj.has_next %}
+                <div class="loading text-center my-4" 
+                    data-type="posts" 
+                    data-next-url="?fetch=posts&page={{ posts_page_obj.next_page_number }}{% if products_page_obj.number > 1 %}&products_page={{ products_page_obj.number }}{% endif %}">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Загрузка...</span>
+                    </div>
                 </div>
-            {% else %}
-                <div class="alert alert-light border text-center py-5 text-muted">
-                    У вас пока нет созданных постов.
-                </div>
+            {% elif profile_posts_nav == 'buttons' and posts_page_obj.has_other_pages %}
+                <!-- ПАГИНАЦИЯ (Кнопки) для постов -->
+                <nav aria-label="Навигация по постам" class="mt-4">
+                    <ul class="pagination justify-content-center">
+                        {% if posts_page_obj.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page=1{% if products_page_obj.number > 1 %}&products_page={{ products_page_obj.number }}{% endif %}">В начало</a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ posts_page_obj.previous_page_number }}{% if products_page_obj.number > 1 %}&products_page={{ products_page_obj.number }}{% endif %}">Назад</a>
+                            </li>
+                        {% endif %}
+                        
+                        <li class="page-item disabled">
+                            <span class="page-link">Стр. {{ posts_page_obj.number }} из {{ posts_page_obj.paginator.num_pages }}</span>
+                        </li>
+                        
+                        {% if posts_page_obj.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ posts_page_obj.next_page_number }}{% if products_page_obj.number > 1 %}&products_page={{ products_page_obj.number }}{% endif %}">Вперёд</a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ posts_page_obj.paginator.num_pages }}{% if products_page_obj.number > 1 %}&products_page={{ products_page_obj.number }}{% endif %}">В конец</a>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
             {% endif %}
         </div>
 
     </div>
-</div>
 
 <!-- ИНДИВИДУАЛЬНЫЕ ЦВЕТОВЫЕ СТИЛИ ДЛЯ ВКЛАДОК -->
 <style>

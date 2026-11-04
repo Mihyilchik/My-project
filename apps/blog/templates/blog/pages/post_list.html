@@ -7,8 +7,7 @@
 {% endblock page_title %}
 
 {% block styles %}
-    <link rel="stylesheet" href="{% static 'blog/css/pages/post_list.css' %}">
-    <link rel="stylesheet" href="{% static 'blog/css/includes/post_container.css' %}">
+    <link rel="stylesheet" href="{% static 'css/blog/post_list.css' %}">
 {% endblock styles %}
 
 {% block page_content %}
@@ -57,48 +56,38 @@
     </div>
 
     <!-- Блок выбора категорий -->
-    <div class="d-flex align-items-center gap-4 my-3">
-        <h2 class="mb-3 fw-bold">
-            {% if current_category %}
-                Посты по категории
+    <h2 class="mb-3 fw-bold">
+            {% if search_performed %}
+                Результаты поиска по запросу: "{{ request.GET.q }}"
             {% elif current_tag %}
                 Посты с тегом: <span class="text-primary">#{{ current_tag.name }}</span>
             {% else %}
-                Все посты:
+                Все посты
             {% endif %}
         </h2>
 
-
         <div class="d-flex align-items-center gap-4 my-3">
-            <nav class="nav cool-animated-nav border-0">
-                <a class="nav-link {% if not current_category_slug %}active{% else %}text-secondary{% endif %}" href="{% url 'blog:post_list' %}">Все</a>
+            <nav class="nav cool-animated-nav border-0 flex-wrap gap-2">
+                <a class="nav-link cool-category-link text-dark {% if not current_category_slug and not current_tag_slug %}active{% endif %}" href="{% url 'blog:post_list' %}">Все</a>
                 {% for cat in categories %}
-                    <a class="nav-link {% if current_category_slug == cat.slug %}active{% else %}text-secondary{% endif %}" href="{% url 'blog:category_posts' cat.slug %}">{{ cat.name }}</a>
+                    <a class="nav-link cool-category-link text-dark {% if current_category_slug == cat.slug %}active{% endif %}" href="{% url 'blog:category_posts' cat.slug %}">{{ cat.name }}</a>
                 {% endfor %}
             </nav>
         </div>
-    </div>
 
     <!-- Блок отображения постов -->
-    <div class="mt-4">
-        {% if posts %}
-            {% for post in posts %}
-                {% include 'blog/includes/post_container.html' %}
-            {% endfor %}
-            
-            {% include "blog/includes/pagination.html" %}
-        {% else %}
-            {% if search_performed %}
-                <div class="alert alert-warning text-center p-4 my-4 border-0 shadow-sm" role="alert">
-                    {% bs_icon 'exclamation-circle' size='24px' extra_classes='mb-2 d-block text-warning' %}
-                    <strong>По вашему запросу ничего не найдено.</strong><br>
-                    <span class="text-muted small">Попробуйте изменить формулировку или сбросить фильтры.</span>
-                </div>
-            {% else %}
-                <p class="text-muted text-center py-4">Постов еще нет. Загляните позже!</p>
-            {% endif %}
-        {% endif %}
+    <div class="row g-4 mt-4 posts-container">
+        {% include 'blog/includes/post_cards.html' %}
     </div>
 
+        {% if posts_nav_mode == 'infinite' and page_obj.has_next %}
+        <div class="loading text-center my-4" 
+                data-type="posts"
+                data-next-url="?page={{ page_obj.next_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if current_category.slug %}&category_slug={{ current_category.slug }}{% endif %}">
+            <div class="spinner-border text-primary" role="status"></div>
+        </div>
+    {% else %}
+        {% include "blog/includes/pagination.html" %}
+    {% endif %}
 </div>
 {% endblock page_content %}
