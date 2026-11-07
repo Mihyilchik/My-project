@@ -224,9 +224,11 @@
         {% bs_icon 'arrow-up' size='25px' %}
     </button>
 
-    <script src="{% static 'js/infinite-scroll.js' %}?v=999"></script>
+        <script src="{% static 'js/infinite-scroll.js' %}?v=999"></script>
     <script src="{% static 'js/base.js' %}"></script>
     <script src="{% static 'js/format-dates.js' %}"></script>
+    
+    <!-- Скрипт для выпадающего меню -->
     <script>
         document.addEventListener("DOMContentLoaded", function () {
             const dropdownEl = document.querySelector('.nav-item.dropdown');
@@ -238,15 +240,64 @@
             }
         });
     </script>
+
+    <!-- Всплывающие сообщения Django -->
     {% if messages %}
-    <div class="position-fixed bottom-0 end-0 p-3">
+    <div class="position-fixed bottom-0 end-0 p-3" style="z-index: 1050;">
         {% for message in messages %}
             <div class="alert alert-{{ message.tags }} alert-dismissible fade show m-0" role="alert">
             {{ message }}
             <button class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
             </div>
         {% endfor %}
-        </div>
+    </div>
     {% endif %}
+
+    <!-- Универсальный скрипт для сердечек в карточках (работает даже с бесконечным скроллом) -->
+    <script>
+        document.addEventListener('click', function(e) {
+            // Ищем кнопку, на которую кликнули
+            const btn = e.target.closest('.favorite-post-btn');
+            if (!btn) return; // Если кликнули не по кнопке, ничего не делаем
+
+            e.preventDefault();
+            const postId = btn.getAttribute('data-post-id');
+            const url = `/posts/${postId}/favorite/`;
+            
+            fetch(url, {
+                method: 'POST',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRFToken': '{{ csrf_token }}'
+                }
+            })
+            .then(response => {
+                if (response.status === 401) {
+                    window.location.href = '/login/'; // Если гость - на логин
+                    throw new Error('Unauthorized');
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data.status === 'success') {
+                    // Меняем иконку на большую (30x30)
+                    if (data.is_favorited) {
+                        btn.innerHTML = `
+                            <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" fill="currentColor" class="bi bi-heart-fill text-danger" viewBox="0 0 16 16">
+                                <path fill-rule="evenodd" d="M8 1.314C12.438-3.248 23.534 4.735 8 15-7.534 4.736 3.562-3.248 8 1.314"/>
+                            </svg>`;
+                    } else {
+                        btn.innerHTML = `
+                            <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" fill="currentColor" class="bi bi-heart text-secondary" viewBox="0 0 16 16">
+                                <path d="m8 2.748-.717-.737C5.6.281 2.514.878 1.4 3.053c-.523 1.023-.641 2.5.314 4.385.92 1.815 2.834 3.989 6.286 6.357 3.452-2.368 5.365-4.542 6.286-6.357.955-1.886.838-3.362.314-4.385C13.486.878 10.4.28 8.717 2.01zM8 15C-7.333 4.868 3.279-3.04 7.824 1.143q.09.083.176.171a3 3 0 0 1 .176-.17C12.72-3.042 23.333 4.867 8 15"/>
+                            </svg>`;
+                    }
+                }
+            })
+            .catch(error => {
+                if(error.message !== 'Unauthorized') console.error(error);
+            });
+        });
+    </script>
 </body>
 </html>

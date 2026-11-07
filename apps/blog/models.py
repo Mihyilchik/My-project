@@ -54,6 +54,14 @@ class Post(models.Model):
         verbose_name="Дизлайки"
     )
     dislikes_count = models.IntegerField(default=0, verbose_name="Количество дизлайков")
+    favorited_by = models.ManyToManyField(
+        User,
+        related_name='favorite_posts',
+        blank=True,
+        verbose_name="В избранном у пользователей"
+    )
+
+    
     class Meta:
         ordering = ['-created_at']
         verbose_name = 'пост'

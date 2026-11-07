@@ -594,3 +594,29 @@ def product_favorite_toggle_view(request, product_id):
         'is_favorited': is_favorited,
         'message': message
     })
+
+@require_POST
+def post_favorite_toggle_view(request, post_id):
+    if not request.user.is_authenticated:
+        return JsonResponse({
+            'status': 'unauthorized',
+            'message': 'Для добавления постов в избранное необходимо войти в аккаунт.'
+        }, status=401)
+    
+    post = get_object_or_404(Post, id=post_id)
+    user = request.user
+    
+    if post.favorited_by.filter(id=user.id).exists():
+        post.favorited_by.remove(user)
+        is_favorited = False
+        message = f'Пост "{post.title}" успешно удален из избранного.'
+    else:
+        post.favorited_by.add(user)
+        is_favorited = True
+        message = f'Пост "{post.title}" успешно добавлен в избранное.'
+        
+    return JsonResponse({
+        'status': 'success',
+        'is_favorited': is_favorited,
+        'message': message
+    })
