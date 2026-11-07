@@ -5,10 +5,10 @@ from django.urls import reverse_lazy
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.contrib.auth.views import LoginView, LogoutView
 from django.contrib.auth.forms import AuthenticationForm
-from .models import Post, Category, Product, ProductCategory, Tag, ProductTag
-from .forms import ProductForm, PostForm
+from .models import Post, Category, Product, ProductCategory, Tag, ProductTag, Comment
+from .forms import ProductForm, PostForm, CommentForm
 from django.db.models import F, Q
-from django.http import JsonResponse, HttpResponse
+from django.http import JsonResponse
 from django.views.decorators.http import require_POST
 from django.template.loader import render_to_string
 
@@ -344,11 +344,10 @@ class PostDetailView(DetailView):
     slug_url_kwarg = 'post_slug'
 
     def get_queryset(self):
-        return Post.objects.select_related('category', 'author').prefetch_related('tags')
+        return Post.objects.select_related('category', 'author').prefetch_related('tags', 'comments__author')
 
     def get_object(self, queryset=None):
         post = super().get_object(queryset)
-        
         user = self.request.user
         session_key = f'post_{post.id}_viewed'
         
@@ -361,6 +360,30 @@ class PostDetailView(DetailView):
             post.viewed_by_users.add(user)
             
         return post
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['comment_form'] = CommentForm()
+        context['comments'] = self.object.comments.all()
+        return context
+
+    def post(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return redirect('users:login')
+        
+        self.object = self.get_object()
+        form = CommentForm(request.POST)
+        
+        if form.is_valid():
+            comment = form.save(commit=False)
+            comment.post = self.object
+            comment.author = request.user
+            comment.save()
+            return redirect('blog:post_detail', post_slug=self.object.slug)
+        
+        context = self.get_context_data()
+        context['comment_form'] = form
+        return self.render_to_response(context)
 
 
 class ProductDetailView(DetailView):

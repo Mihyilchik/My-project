@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Post, Category, ProductCategory, Product, Tag, Manufacturer, ProductTag
+from .models import Post, Category, ProductCategory, Product, Tag, Manufacturer, ProductTag, Comment
 
 @admin.register(Category)
 class CategoryAdmin(admin.ModelAdmin):
@@ -30,3 +30,9 @@ class ProductTagAdmin(admin.ModelAdmin):
     list_display = ('name', 'slug')
 
 admin.site.register(Post)
+
+@admin.register(Comment)
+class CommentAdmin(admin.ModelAdmin):
+    list_display = ('author', 'post', 'created_at', 'text')
+    list_filter = ('created_at', 'author')
+    search_fields = ('text', 'author__username', 'post__title')

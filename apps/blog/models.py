@@ -236,3 +236,17 @@ class Product(models.Model):
             raise ValidationError({'title': "Название товара должно содержать минимум 6 символов."})
         if self.price is not None and self.price <= 0:
             raise ValidationError({'price': "Цена должна быть строго больше 0."})
+
+class Comment(models.Model):
+    post = models.ForeignKey(Post, on_delete=models.CASCADE, related_name='comments', verbose_name="Пост")
+    author = models.ForeignKey(User, on_delete=models.CASCADE, related_name='comments', verbose_name="Автор")
+    text = models.TextField(verbose_name="Текст комментария")
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="Дата создания")
+
+    class Meta:
+        ordering = ['created_at']  # Сначала старые, потом новые (снизу вверх)
+        verbose_name = 'комментарий'
+        verbose_name_plural = '8. Комментарии'
+
+    def __str__(self):
+        return f'Комментарий от {self.author} к {self.post}'

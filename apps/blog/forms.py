@@ -3,7 +3,7 @@ from django.core.exceptions import ValidationError
 from django.utils.text import slugify
 from unidecode import unidecode
 from .models import Post, Product
-
+from .models import Post, Product, Comment
 
 
 class PostForm(forms.ModelForm):
@@ -16,6 +16,7 @@ class PostForm(forms.ModelForm):
         label="Теги",
         help_text="- можно указать несколько тегов",
     )
+    
     class Meta:
         model = Post
 
@@ -125,4 +126,19 @@ class ProductForm(forms.ModelForm):
             'description': 'Описание товара:',
             'price': 'Цена (руб.):',
             'image': 'Картинка товара:',
+        }
+
+class CommentForm(forms.ModelForm):
+    class Meta:
+        model = Comment
+        fields = ['text']
+        widgets = {
+            'text': forms.Textarea(attrs={
+                'class': 'form-control',
+                'rows': 3,
+                'placeholder': 'Напишите ваш комментарий...',
+            }),
+        }
+        labels = {
+            'text': '',  # Скрываем label, так как есть placeholder
         }
