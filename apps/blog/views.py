@@ -11,6 +11,8 @@ from django.db.models import F, Q
 from django.http import JsonResponse
 from django.views.decorators.http import require_POST
 from django.template.loader import render_to_string
+from django.core.paginator import Paginator
+
 
 class HomePageView(ListView):
     model = Product
@@ -361,10 +363,43 @@ class PostDetailView(DetailView):
             
         return post
 
+    def get(self, request, *args, **kwargs):
+        self.object = self.get_object()
+        context = self.get_context_data(object=self.object)
+
+        if request.headers.get('x-requested-with') == 'XMLHttpRequest' and request.GET.get('page'):
+            comments_list = self.object.comments.all() 
+            paginator = Paginator(comments_list, 10) 
+            page_number = request.GET.get('page')
+            page_obj = paginator.get_page(page_number)
+            
+            html = render_to_string('blog/includes/comment_list.html', {'comments': page_obj}, request=request)
+            
+            next_url = ''
+            if page_obj.has_next():
+                next_url = f'?page={page_obj.next_page_number()}'
+                
+            return JsonResponse({'html': html, 'next_url': next_url})
+
+        return self.render_to_response(context)
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['comment_form'] = CommentForm()
-        context['comments'] = self.object.comments.all()
+        
+        comments_list = self.object.comments.all()
+        paginator = Paginator(comments_list, 10) 
+        page_number = self.request.GET.get('page')
+        page_obj = paginator.get_page(page_number)
+        
+        context['comments'] = page_obj
+        context['page_obj'] = page_obj 
+        
+        if self.request.user.is_authenticated and hasattr(self.request.user, 'profile'):
+            context['comments_nav_mode'] = self.request.user.profile.site_comments_nav
+        else:
+            context['comments_nav_mode'] = 'buttons' # По умолчанию для гостей - кнопки
+            
         return context
 
     def post(self, request, *args, **kwargs):

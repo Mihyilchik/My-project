@@ -244,7 +244,7 @@ class Comment(models.Model):
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Дата создания")
 
     class Meta:
-        ordering = ['created_at']  # Сначала старые, потом новые (снизу вверх)
+        ordering = ['-created_at']  # Сначала старые, потом новые (снизу вверх)
         verbose_name = 'комментарий'
         verbose_name_plural = '8. Комментарии'
 

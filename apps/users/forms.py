@@ -47,10 +47,15 @@ class ProfileSettingsForm(forms.ModelForm):
         label='Посты на странице постов:', # <--- Уточняем
         widget=forms.Select(attrs={'class': 'form-select'})
     )
+    site_comments_nav = forms.ChoiceField(
+        choices=Profile.PAGINATION_CHOICES,
+        label='Комментарии к постам:', 
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
 
     class Meta:
         model = Profile
-        fields = ['profile_products_nav', 'profile_posts_nav', 'site_products_nav', 'site_posts_nav']
+        fields = ['profile_products_nav', 'profile_posts_nav', 'site_products_nav', 'site_posts_nav', 'site_comments_nav'] 
 
     def __init__(self, *args, **kwargs):
         user = kwargs.pop('user', None)

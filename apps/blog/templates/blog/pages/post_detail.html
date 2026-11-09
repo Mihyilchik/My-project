@@ -234,7 +234,7 @@
     </div>
 
     <div class="comments-section mt-5 pt-4 border-top">
-        <h3 class="mb-4 fw-bold">Комментарии ({{ comments|length }})</h3>
+        <h3 class="mb-4 fw-bold">Комментарии ({{ page_obj.paginator.count }})</h3>
 
         <!-- Форма добавления комментария -->
         {% if request.user.is_authenticated %}
@@ -294,12 +294,34 @@
                     </div>
                 {% endfor %}
             </div>
-        {% else %}
+
+            <!-- Блок управления загрузкой -->
+        <div class="text-center my-4">
+            {% if comments_nav_mode == 'infinite' %}
+                <!-- РЕЖИМ СКРОЛЛА (Спиннер) -->
+                <div class="loading" 
+                        data-type="comments" 
+                        data-next-url="{% if page_obj.has_next %}?page={{ page_obj.next_page_number }}{% endif %}">
+                    <div class="spinner-border text-primary" role="status"></div>
+                </div>
+            {% else %}
+                <!-- РЕЖИМ КНОПКИ (Загрузить еще) -->
+                {% if page_obj.has_next %}
+                    <button class="btn btn-primary load-more-btn" 
+                            data-type="comments" 
+                            data-next-url="?page={{ page_obj.next_page_number }}">
+                        Загрузить еще
+                    </button>
+                {% endif %}
+            {% endif %}
+        </div>
+    {% else %}
             <div class="text-center py-5 text-muted">
                 {% bs_icon 'chat-square-dots' size='32px' extra_classes='mb-2 d-block mx-auto text-secondary opacity-50' %}
                 Пока нет комментариев. Будьте первым!
             </div>
         {% endif %}
+        
     </div>
     <!-- МОДАЛКА АВТОРИЗАЦИИ -->
     <div class="modal fade" id="authModal" tabindex="-1" aria-hidden="true">

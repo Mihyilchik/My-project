@@ -26,7 +26,13 @@ class Profile(models.Model):
         default='buttons',
         verbose_name='Посты в профиле'
     )
-    
+    # Выбор коментариев
+    site_comments_nav = models.CharField(
+        max_length=10,
+        choices=PAGINATION_CHOICES,
+        default='buttons',
+        verbose_name='Комментарии на сайте'
+    )
     # Настройки для общих страниц сайта (ленты)
     site_products_nav = models.CharField(
         max_length=10,

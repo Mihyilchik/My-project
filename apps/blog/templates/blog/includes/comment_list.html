@@ -1,0 +1,28 @@
+{% load bootstrap_icons %}
+
+{% for comment in comments %}
+    <div class="d-flex mb-4">
+        <!-- Аватарка-заглушка -->
+        <div class="me-3 flex-shrink-0">
+            <div class="bg-light rounded-circle d-flex align-items-center justify-content-center text-secondary border" style="width: 45px; height: 45px;">
+                {% bs_icon 'person-fill' size='20px' %}
+            </div>
+        </div>
+        <!-- Тело комментария -->
+        <div class="flex-grow-1">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+                <h6 class="mb-0 fw-bold">
+                    <a href="{% url 'users:profile' username=comment.author.username %}" class="text-decoration-none text-dark hover-primary">
+                        {{ comment.author.username }}
+                    </a>
+                </h6>
+                <small class="text-muted" style="font-size: 0.8rem;">
+                    {{ comment.created_at|date:"d M Y, H:i" }}
+                </small>
+            </div>
+            <p class="mb-0 text-dark" style="font-size: 0.95rem; line-height: 1.5;">
+                {{ comment.text|linebreaksbr }}
+            </p>
+        </div>
+    </div>
+{% endfor %}
