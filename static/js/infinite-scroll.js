@@ -12,12 +12,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const nextPageUrl = loadingBlock.getAttribute('data-next-url');
             const type = loadingBlock.getAttribute('data-type');
 
-            console.log("--- СКРОЛЛ СРАБОТАЛ ---");
-            console.log("Тип:", type);
-            console.log("URL запроса:", nextPageUrl);
-
             if (!nextPageUrl || nextPageUrl === '') {
-                console.log("URL пустой. Удаляем спиннер.");
                 loadingBlock.remove();
                 return;
             }
@@ -29,26 +24,29 @@ document.addEventListener('DOMContentLoaded', function () {
                 headers: { 'X-Requested-With': 'XMLHttpRequest' }
             })
             .then(response => {
-                console.log("Статус ответа от сервера:", response.status);
                 if (!response.ok) throw new Error('Ошибка сервера: ' + response.status);
                 return response.json(); 
             })
             .then(data => {
-                console.log("Данные от Django:", data);
-                
                 const containerSelector = type === 'posts' ? '.posts-container' : '.products-container';
                 const currentContainer = document.querySelector(containerSelector);
 
                 if (data.html && currentContainer) {
                     currentContainer.insertAdjacentHTML('beforeend', data.html);
-                    console.log("Контент успешно вставлен!");
+                    
+                    currentContainer.querySelectorAll('.date-field').forEach(el => {
+                        if (typeof formatDateElement === 'function') {
+                            formatDateElement(el);
+                        } else {
+                            console.error("Функция formatDateElement не найдена! Проверь format-dates.js");
+                        }
+                    });
                 }
 
                 if (data.next_url) {
                     loadingBlock.setAttribute('data-next-url', data.next_url);
                     loadingBlock.style.display = 'block';
                 } else {
-                    console.log("Следующей страницы нет. Убираем спиннер.");
                     loadingBlock.remove();
                 }
                 isLoading = false;
@@ -56,7 +54,6 @@ document.addEventListener('DOMContentLoaded', function () {
             .catch(error => {
                 console.error('🔥 ОШИБКА СКРОЛЛА:', error);
                 isLoading = false;
-                // УДАЛЯЕМ СПИННЕР, ЧТОБЫ ОН НЕ КРУТИЛСЯ ВЕЧНО
                 if (document.body.contains(loadingBlock)) loadingBlock.remove(); 
             });
         }
