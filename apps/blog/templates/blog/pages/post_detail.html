@@ -12,7 +12,7 @@
 
 {% block styles %}
 <style>
-    /* ===== Ховер для автора (ссылка на профиль) ===== */
+/* ===== Ховер для автора (ссылка на профиль) ===== */
     .hover-primary {
         transition: color 0.15s ease;
     }
@@ -32,7 +32,7 @@
         fill: white !important;
     }
 
-    /* ===== Кнопки реакций ===== */
+/* ===== Кнопки реакций ===== */
     .reaction-btn {
         display: inline-flex;
         align-items: center;
@@ -51,7 +51,7 @@
         background-color: #e9ecef;
     }
 
-    /* ===== Подписи для категории и тегов ===== */
+/* ===== Подписи для категории и тегов ===== */
     .meta-label {
         color: #6c757d;
         font-weight: 600;
@@ -60,7 +60,7 @@
         letter-spacing: 0.5px;
     }
 
-    /* ===== Теги: полупрозрачные + ховер ===== */
+/* ===== Теги: полупрозрачные + ховер ===== */
     .custom-tag {
         opacity: 0.7;
         transition: all 0.2s ease;
@@ -73,8 +73,23 @@
         text-decoration: underline !important;
         text-underline-offset: 3px;
     }
+    
+    .post-content, .text-dark {
+        word-wrap: break-word;
+        overflow-wrap: break-word;
+    }
+    deep-nested {
+        margin-left: -20px !important; 
+        padding-left: 10px !important;
+    }
+    @media (max-width: 576px) {
+        .deep-nested {
+            margin-left: -10px !important; 
+            padding-left: 5px !important;
+        }
+    }
 
-    /* ===== Текст поста шире шапки ===== */
+/* ===== Текст поста шире шапки ===== */
     @media (min-width: 992px) {
         .post-content-wide {
             margin-left: -100px;
@@ -87,7 +102,7 @@
             margin-right: -140px;
         }
     }
-     /* ===== Сдвиг кнопки "Назад" влево ===== */
+ /* ===== Сдвиг кнопки "Назад" влево ===== */
     /* По умолчанию (для мобильных) кнопка стоит над заголовком */
     .back-btn-wrapper {
         margin-bottom: 1rem;
@@ -109,6 +124,45 @@
         .back-btn-wrapper {
             left: -300px;
         }
+    }
+    
+/* ===== стиль для комментариев ===== */
+    html {
+        scroll-behavior: smooth;
+    }
+
+    .comment-wrapper:target {
+        background-color: #fff3cd;
+        border-radius: 8px;
+        transition: background-color 0.5s ease;
+    }
+
+/* Стиль цитаты */
+    .reply-context {
+        display: block;
+        background-color: #f8f9fa;
+        border-left: 3px solid #adb5bd; /* Был синий, стал серый */
+        padding: 4px 10px;
+        border-radius: 4px;
+        font-size: 0.85rem;
+        color: #6c757d;
+        text-decoration: none;
+        margin-bottom: 6px;
+        transition: all 0.2s ease;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .reply-context:hover {
+        background-color: #e9ecef;
+        color: #495057;
+        border-left-color: #6c757d; /* Темно-серый при наведении */
+    }
+
+    .reply-context .context-author {
+        font-weight: 600;
+        color: #495057;
     }
 </style>
 {% endblock styles %}
@@ -240,7 +294,7 @@
         {% if request.user.is_authenticated %}
             <div class="card border-0 shadow-sm mb-4">
                 <div class="card-body">
-                    <form method="post" action="">
+                    <form method="post" action="" id="main-comment-form">
                         {% csrf_token %}
                         {{ comment_form.text }}
                         
@@ -267,32 +321,7 @@
         <!-- Список комментариев -->
         {% if comments %}
             <div class="comments-list">
-                {% for comment in comments %}
-                    <div class="d-flex mb-4">
-                        <!-- Аватарка-заглушка -->
-                        <div class="me-3 flex-shrink-0">
-                            <div class="bg-light rounded-circle d-flex align-items-center justify-content-center text-secondary border" style="width: 45px; height: 45px;">
-                                {% bs_icon 'person-fill' size='20px' %}
-                            </div>
-                        </div>
-                        <!-- Тело комментария -->
-                        <div class="flex-grow-1">
-                            <div class="d-flex justify-content-between align-items-center mb-1">
-                                <h6 class="mb-0 fw-bold">
-                                    <a href="{% url 'users:profile' username=comment.author.username %}" class="text-decoration-none text-dark hover-primary">
-                                        {{ comment.author.username }}
-                                    </a>
-                                </h6>
-                                <small class="text-muted" style="font-size: 0.8rem;">
-                                    {{ comment.created_at|date:"d M Y, H:i" }}
-                                </small>
-                            </div>
-                            <p class="mb-0 text-dark" style="font-size: 0.95rem; line-height: 1.5;">
-                                {{ comment.text|linebreaksbr }}
-                            </p>
-                        </div>
-                    </div>
-                {% endfor %}
+                {% include 'blog/includes/comment_list.html' %}
             </div>
 
             <!-- Блок управления загрузкой -->
@@ -356,54 +385,284 @@
         </div>
     {% endif %}
 </div>
-
-<!-- Скрипт для кнопки на странице поста -->
 <script>
+function getReplyWord(n) {
+    const mod10 = n % 10;
+    const mod100 = n % 100;
+    if (mod100 >= 11 && mod100 <= 14) return 'ответов';
+    if (mod10 === 1) return 'ответ';
+    if (mod10 >= 2 && mod10 <= 4) return 'ответа';
+    return 'ответов';
+}
+
+function formatReplyButtons(block) {
+    const list = block.querySelector('.replies-list');
+    const viewBtn = block.querySelector('.view-replies-btn');
+    const controls = block.querySelector('.replies-controls');
+    const loadMoreBtn = block.querySelector('.load-more-replies-btn');
+
+    if (!list) return;
+
+    const items = list.querySelectorAll('.reply-item');
+    const total = items.length;
+    let shown = 0;
+    items.forEach(item => { if (item.style.display !== 'none') shown++; });
+
+    if (viewBtn) {
+        viewBtn.textContent = `Посмотреть ${total} ${getReplyWord(total)}`;
+    }
+
+    if (loadMoreBtn) {
+        const remaining = total - shown;
+        if (remaining > 0) {
+            loadMoreBtn.classList.remove('d-none');
+            loadMoreBtn.textContent = `Посмотреть ещё ${remaining} ${getReplyWord(remaining)}`;
+        } else {
+            loadMoreBtn.classList.add('d-none');
+        }
+    }
+
+    if (controls) {
+        controls.classList.toggle('d-none', total === 0);
+    }
+}
+
 document.addEventListener('DOMContentLoaded', function() {
-    const btn = document.getElementById('favorite-post-btn');
-    if (!btn) return;
 
-    btn.addEventListener('click', function(e) {
-        e.preventDefault();
-        const url = btn.getAttribute('data-url');
-
-        fetch(url, {
-            method: 'POST',
-            headers: {
-                'X-Requested-With': 'XMLHttpRequest',
-                'X-CSRFToken': '{{ csrf_token }}'
-            }
-        })
-        .then(response => {
-            if (response.status === 401) {
-                const authModal = new bootstrap.Modal(document.getElementById('authModal'));
-                authModal.show();
-                throw new Error('Unauthorized');
-            }
-            return response.json();
-        })
-        .then(data => {
-            if (data.status === 'success') {
-                const iconSpan = document.getElementById('favorite-post-icon');
-                const textSpan = document.getElementById('favorite-post-text');
-
-                if (data.is_favorited) {
-                    btn.classList.remove('btn-outline-secondary', 'btn-favorite-outline');
-                    btn.classList.add('btn-danger');
-                    iconSpan.innerHTML = `{% bs_icon 'heart-fill' %}`;
-                    textSpan.innerText = 'В избранном';
-                } else {
-                    btn.classList.remove('btn-danger');
-                    btn.classList.add('btn-outline-secondary', 'btn-favorite-outline');
-                    iconSpan.innerHTML = `{% bs_icon 'heart' %}`;
-                    textSpan.innerText = 'В избранное';
-                }
-            }
-        })
-        .catch(error => {
-            if (error.message !== 'Unauthorized') console.error('Ошибка:', error);
-        });
+    document.querySelectorAll('.replies-block').forEach(block => {
+        formatReplyButtons(block);
     });
+
+    // ===== 1. ИЗБРАННОЕ =====
+    const btn = document.getElementById('favorite-post-btn');
+    if (btn) { 
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            const url = btn.getAttribute('data-url');
+
+            fetch(url, {
+                method: 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-CSRFToken': '{{ csrf_token }}' }
+            })
+            .then(response => {
+                if (response.status === 401) {
+                    new bootstrap.Modal(document.getElementById('authModal')).show();
+                    throw new Error('Unauthorized');
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data.status === 'success') {
+                    const iconSpan = document.getElementById('favorite-post-icon');
+                    const textSpan = document.getElementById('favorite-post-text');
+                    if (data.is_favorited) {
+                        btn.classList.remove('btn-outline-secondary', 'btn-favorite-outline');
+                        btn.classList.add('btn-danger');
+                        iconSpan.innerHTML = `{% bs_icon 'heart-fill' %}`;
+                        textSpan.innerText = 'В избранном';
+                    } else {
+                        btn.classList.remove('btn-danger');
+                        btn.classList.add('btn-outline-secondary', 'btn-favorite-outline');
+                        iconSpan.innerHTML = `{% bs_icon 'heart' %}`;
+                        textSpan.innerText = 'В избранное';
+                    }
+                }
+            })
+            .catch(error => { if (error.message !== 'Unauthorized') console.error(error); });
+        });
+    }
+    
+    // ===== 2. КОММЕНТАРИИ =====
+    const csrfTokenElement = document.querySelector('[name=csrfmiddlewaretoken]');
+    if (!csrfTokenElement) return; 
+    const csrfToken = csrfTokenElement.value;
+
+    const mainForm = document.getElementById('main-comment-form');
+    if (mainForm) {
+        mainForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            submitComment(this, true);
+        });
+    }
+
+    // Делегирование событий
+    document.body.addEventListener('click', function(e) {
+        
+        // 1. Клик по "Посмотреть N ответов"
+        const viewBtn = e.target.closest('.view-replies-btn');
+        if (viewBtn) {
+            const block = document.getElementById(`replies-block-${viewBtn.dataset.commentId}`);
+            const wrapper = block.querySelector('.replies-wrapper');
+            const list = block.querySelector('.replies-list');
+
+            wrapper.classList.remove('d-none');
+            viewBtn.classList.add('d-none');
+
+            list.querySelectorAll('.reply-item').forEach((item, idx) => {
+                item.style.display = idx < 5 ? '' : 'none';
+            });
+
+            formatReplyButtons(block);
+            return;
+        }
+
+        // 2. Клик по "Посмотреть ещё N ответов"
+        const loadMoreBtn = e.target.closest('.load-more-replies-btn');
+        if (loadMoreBtn) {
+            const block = document.getElementById(`replies-block-${loadMoreBtn.dataset.commentId}`);
+            const list = block.querySelector('.replies-list');
+
+            let added = 0;
+            list.querySelectorAll('.reply-item').forEach(item => {
+                if (added < 5 && item.style.display === 'none') {
+                    item.style.display = '';
+                    added++;
+                }
+            });
+
+            formatReplyButtons(block);
+            return;
+        }
+
+        // 3. Клик по "Скрыть"
+        const hideBtn = e.target.closest('.hide-replies-btn');
+        if (hideBtn) {
+            const block = document.getElementById(`replies-block-${hideBtn.dataset.commentId}`);
+            const wrapper = block.querySelector('.replies-wrapper');
+            const viewBtn2 = block.querySelector('.view-replies-btn');
+
+            wrapper.classList.add('d-none');
+            if (viewBtn2) viewBtn2.classList.remove('d-none');
+            return;
+        }
+
+        // 4. Клик по "Ответить"
+        if (e.target.classList.contains('reply-btn')) {
+            const commentId = e.target.dataset.commentId;
+            const container = document.getElementById(`reply-form-container-${commentId}`);
+            
+            if (container.innerHTML.trim() !== '') {
+                container.classList.toggle('d-none');
+                return;
+            }
+
+            const formHtml = `
+                <form method="post" action="">
+                    <input type="hidden" name="csrfmiddlewaretoken" value="${csrfToken}">
+                    <input type="hidden" name="parent" value="${commentId}">
+                    <textarea name="text" class="form-control form-control-sm mb-2" rows="2" placeholder="Напишите ваш ответ..." required></textarea>
+                    <button type="submit" class="btn btn-sm btn-primary rounded-2">Отправить</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-2 cancel-reply-btn">Отмена</button>
+                </form>
+            `;
+            container.innerHTML = formHtml;
+            container.classList.remove('d-none');
+
+            container.querySelector('form').addEventListener('submit', function(ev) {
+                ev.preventDefault();
+                submitComment(this, false);
+            });
+            return;
+        }
+
+        // 5. Клик по "Удалить комментарий"
+        const deleteBtn = e.target.closest('.delete-comment-btn');
+        if (deleteBtn) {
+            if (!confirm('Вы уверены, что хотите удалить этот комментарий? Все ответы на него тоже удалятся.')) return;
+            
+            const url = deleteBtn.dataset.url;
+            
+            fetch(url, {
+                method: 'POST',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRFToken': csrfToken
+                }
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    const commentElement = document.getElementById(`comment-${deleteBtn.dataset.commentId}`);
+                    const parentBlock = commentElement.closest('.replies-block');
+                    const replyItem = commentElement.closest('.reply-item');
+
+                    if (replyItem) {
+                        replyItem.remove(); 
+                    } else {
+                        commentElement.remove(); 
+                    }
+
+                    if (parentBlock) {
+                        formatReplyButtons(parentBlock);
+                    }
+                } else {
+                    alert(data.message || 'Ошибка при удалении');
+                }
+            })
+            .catch(err => console.error(err));
+            return;
+        }
+
+        // 6. Клик по "Отмена" формы ответа
+        if (e.target.classList.contains('cancel-reply-btn')) {
+            const container = e.target.closest('.reply-form-container');
+            container.innerHTML = '';
+            container.classList.add('d-none');
+        }
+    });
+
+    // Отправка комментария
+    function submitComment(form, isMainForm) {
+        const formData = new FormData(form);
+        if (isMainForm) formData.delete('parent');
+
+        fetch(window.location.href, {
+            method: 'POST',
+            body: formData,
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.status !== 'success') {
+                alert('Ошибка: ' + JSON.stringify(data.errors));
+                return;
+            }
+
+            if (isMainForm) {
+                document.querySelector('.comments-list').insertAdjacentHTML('afterbegin', data.html);
+                const newCommentBlock = document.querySelector('.comments-list').firstElementChild;
+                const repliesBlock = newCommentBlock.querySelector('.replies-block');
+                if (repliesBlock) formatReplyButtons(repliesBlock);
+                
+                form.reset();
+                return;
+            }
+
+            // ==== Ответ на комментарий ====
+            const parentId = data.parent_id;
+            const block = document.getElementById(`replies-block-${parentId}`);
+            const wrapper = block.querySelector('.replies-wrapper');
+            const list = block.querySelector('.replies-list');
+            const viewBtn = block.querySelector('.view-replies-btn');
+
+            const newItem = document.createElement('div');
+            newItem.className = 'reply-item';
+            newItem.innerHTML = data.html;
+            list.appendChild(newItem);
+
+            // Раскрываем всё, чтобы пользователь увидел свой ответ
+            wrapper.classList.remove('d-none');
+            if (viewBtn) viewBtn.classList.add('d-none');
+            list.querySelectorAll('.reply-item').forEach(it => { it.style.display = ''; });
+
+            formatReplyButtons(block);
+
+            const replyContainer = form.closest('.reply-form-container');
+            replyContainer.innerHTML = '';
+            replyContainer.classList.add('d-none');
+        })
+        .catch(err => console.error('Error:', err));
+    }
 });
 </script>
 {% endblock page_content %}

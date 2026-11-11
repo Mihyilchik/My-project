@@ -1,0 +1,137 @@
+{% load bootstrap_icons %}
+
+{% if comment.parent %}
+    <!-- ЭТО ОТВЕТ (РЕНДЕРИТСЯ В ПЛОСКОМ СПИСКЕ)    -->
+    <div class="d-flex mb-3 comment-wrapper is-reply" id="comment-{{ comment.id }}">
+        <div class="me-2 flex-shrink-0">
+            <div class="bg-light rounded-circle d-flex align-items-center justify-content-center text-secondary border" style="width: 35px; height: 35px;">
+                {% bs_icon 'person-fill' size='16px' %}
+            </div>
+        </div>
+        <div class="flex-grow-1" style="min-width: 0;">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+                <h6 class="mb-0 fw-bold" style="font-size: 0.9rem;">
+                    <a href="{% url 'users:profile' username=comment.author.username %}" class="text-decoration-none text-dark hover-primary">
+                        {{ comment.author.username }}
+                    </a>
+                </h6>
+                <small class="text-muted" style="font-size: 0.75rem; white-space: nowrap;">
+                    {{ comment.created_at|date:"d M Y, H:i" }}
+                </small>
+            </div>
+
+            <!-- Цитата -->
+            <a href="#comment-{{ comment.parent.id }}" class="reply-context" title="Перейти к комментарию">
+                <span class="context-author">@{{ comment.parent.author.username }}:</span> 
+                {{ comment.parent.text }}
+            </a>
+
+            <p class="mb-1 text-dark" style="font-size: 0.9rem; line-height: 1.4; word-break: break-word;">
+                {{ comment.text|linebreaksbr }}
+            </p>
+            
+            <div class="d-flex gap-3 mt-1">
+                {% if request.user.is_authenticated %}
+                    {% if request.user == comment.author %}
+                        <button class="btn btn-sm btn-link text-decoration-none p-0 text-danger fw-semibold delete-comment-btn" 
+                                data-comment-id="{{ comment.id }}"
+                                data-url="{% url 'blog:comment_delete' comment.id %}">
+                            Удалить
+                        </button>
+                    {% else %}
+                        <button class="btn btn-sm btn-link text-decoration-none p-0 text-primary fw-semibold reply-btn" 
+                                data-comment-id="{{ comment.id }}">
+                            Ответить
+                        </button>
+                    {% endif %}
+                {% endif %}
+            </div>
+            <div class="reply-form-container mt-2 d-none" id="reply-form-container-{{ comment.id }}"></div>
+        </div>
+    </div>
+
+{% else %}
+    <!-- ЭТО КОРНЕВОЙ КОММЕНТАРИЙ                   -->
+    <div class="d-flex mb-4 comment-wrapper" id="comment-{{ comment.id }}">
+        <div class="me-3 flex-shrink-0">
+            <div class="bg-light rounded-circle d-flex align-items-center justify-content-center text-secondary border" style="width: 45px; height: 45px;">
+                {% bs_icon 'person-fill' size='20px' %}
+            </div>
+        </div>
+        <div class="flex-grow-1" style="min-width: 0;">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+                <h6 class="mb-0 fw-bold">
+                    <a href="{% url 'users:profile' username=comment.author.username %}" class="text-decoration-none text-dark hover-primary">
+                        {{ comment.author.username }}
+                    </a>
+                </h6>
+                <small class="text-muted" style="font-size: 0.8rem; white-space: nowrap;">
+                    {{ comment.created_at|date:"d M Y, H:i" }}
+                </small>
+            </div>
+
+            <p class="mb-1 text-dark" style="font-size: 0.95rem; line-height: 1.5; word-break: break-word;">
+                {{ comment.text|linebreaksbr }}
+            </p>
+            
+            <div class="d-flex gap-3 mt-1">
+                {% if request.user.is_authenticated %}
+                    {% if request.user == comment.author %}
+                        <button class="btn btn-sm btn-link text-decoration-none p-0 text-danger fw-semibold delete-comment-btn" 
+                                data-comment-id="{{ comment.id }}"
+                                data-url="{% url 'blog:comment_delete' comment.id %}">
+                            Удалить
+                        </button>
+                    {% else %}
+                        <button class="btn btn-sm btn-link text-decoration-none p-0 text-primary fw-semibold reply-btn" 
+                                data-comment-id="{{ comment.id }}">
+                            Ответить
+                        </button>
+                    {% endif %}
+                {% endif %}
+            </div>
+            <div class="reply-form-container mt-2 d-none" id="reply-form-container-{{ comment.id }}"></div>
+
+            <!-- ЕДИНЫЙ ПЛОСКИЙ СПИСОК ВСЕХ ОТВЕТОВ -->
+            {% with replies=comment.all_replies %}
+                {% with replies_count=replies|length %}
+                <div class="replies-block mt-2" 
+                        id="replies-block-{{ comment.id }}" 
+                        data-comment-id="{{ comment.id }}" 
+                        data-total="{{ replies_count }}">
+                    
+                    <button class="btn btn-sm btn-link text-decoration-none p-0 fw-semibold text-primary view-replies-btn {% if not replies_count %}d-none{% endif %}"
+                            data-comment-id="{{ comment.id }}"
+                            style="font-size: 0.85rem;">
+                        Посмотреть {{ replies_count }} ответов
+                    </button>
+
+                    <div class="replies-wrapper d-none" id="replies-wrapper-{{ comment.id }}">
+                        <!-- Один отступ для всех ответов -->
+                        <div class="replies-list ms-3 ps-3 border-start" id="replies-{{ comment.id }}">
+                            {% for reply in replies %}
+                                <div class="reply-item" data-index="{{ forloop.counter0 }}" {% if forloop.counter0 >= 5 %}style="display: none;"{% endif %}>
+                                    <!-- Рекурсивно вызываем шаблон, но он уже поймет, что это parent -->
+                                    {% include 'blog/includes/single_comment.html' with comment=reply %}
+                                </div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="replies-controls mt-2 {% if not replies_count %}d-none{% endif %}" id="replies-controls-{{ comment.id }}">
+                            <button class="btn btn-sm btn-link text-decoration-none p-0 fw-semibold text-primary load-more-replies-btn {% if replies_count <= 5 %}d-none{% endif %}"
+                                    data-comment-id="{{ comment.id }}"
+                                    style="font-size: 0.85rem;">
+                            </button>
+                            <button class="btn btn-sm btn-outline-secondary rounded-2 hide-replies-btn ms-3 py-1 px-3"
+                                data-comment-id="{{ comment.id }}"
+                                style="font-size: 0.85rem;">
+                            Скрыть
+                        </button>
+                        </div>
+                    </div>
+                </div>
+                {% endwith %}
+            {% endwith %}
+        </div>
+    </div>
+{% endif %}

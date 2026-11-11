@@ -368,26 +368,34 @@ class PostDetailView(DetailView):
         context = self.get_context_data(object=self.object)
 
         if request.headers.get('x-requested-with') == 'XMLHttpRequest' and request.GET.get('page'):
-            comments_list = self.object.comments.all() 
+            comments_list = self.object.comments.filter(parent__isnull=True).select_related('author')
+            for comment in comments_list:
+                comment.all_replies = comment.get_all_descendants()
+                
             paginator = Paginator(comments_list, 10) 
             page_number = request.GET.get('page')
             page_obj = paginator.get_page(page_number)
             
-            html = render_to_string('blog/includes/comment_list.html', {'comments': page_obj}, request=request)
+            html = render_to_string('blog/includes/comment_list.html', {'comments': page_obj, 'level': 0}, request=request)
             
             next_url = ''
             if page_obj.has_next():
                 next_url = f'?page={page_obj.next_page_number()}'
                 
             return JsonResponse({'html': html, 'next_url': next_url})
-
         return self.render_to_response(context)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['comment_form'] = CommentForm()
         
-        comments_list = self.object.comments.all()
+        # Берем только корневые комментарии
+        comments_list = self.object.comments.filter(parent__isnull=True).select_related('author')
+        
+        # Для каждого корневого собираем ВСЕ ответы в один плоский список
+        for comment in comments_list:
+            comment.all_replies = comment.get_all_descendants()
+        
         paginator = Paginator(comments_list, 10) 
         page_number = self.request.GET.get('page')
         page_obj = paginator.get_page(page_number)
@@ -398,7 +406,7 @@ class PostDetailView(DetailView):
         if self.request.user.is_authenticated and hasattr(self.request.user, 'profile'):
             context['comments_nav_mode'] = self.request.user.profile.site_comments_nav
         else:
-            context['comments_nav_mode'] = 'buttons' # По умолчанию для гостей - кнопки
+            context['comments_nav_mode'] = 'buttons'
             
         return context
 
@@ -414,6 +422,16 @@ class PostDetailView(DetailView):
             comment.post = self.object
             comment.author = request.user
             comment.save()
+            
+            if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+                # Находим корневой комментарий, чтобы отдать его ID во фронтенд
+                root_comment = comment.get_root()
+                
+                # Рендерим HTML для нового ответа
+                html = render_to_string('blog/includes/single_comment.html', {'comment': comment}, request=request)
+                # Отдаем ID корневого комментария как parent_id
+                return JsonResponse({'status': 'success', 'html': html, 'parent_id': root_comment.id})
+                
             return redirect('blog:post_detail', post_slug=self.object.slug)
         
         context = self.get_context_data()
@@ -678,3 +696,17 @@ def post_favorite_toggle_view(request, post_id):
         'is_favorited': is_favorited,
         'message': message
     })
+
+@require_POST
+def comment_delete_view(request, comment_id):
+    if not request.user.is_authenticated:
+        return JsonResponse({'status': 'error', 'message': 'Unauthorized'}, status=401)
+    
+    comment = get_object_or_404(Comment, id=comment_id)
+    
+    # Проверяем, что удаляет именно автор
+    if comment.author != request.user:
+        return JsonResponse({'status': 'error', 'message': 'Вы не можете удалить этот комментарий'}, status=403)
+    
+    comment.delete()
+    return JsonResponse({'status': 'success'})

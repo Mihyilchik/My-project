@@ -242,9 +242,31 @@ class Comment(models.Model):
     author = models.ForeignKey(User, on_delete=models.CASCADE, related_name='comments', verbose_name="Автор")
     text = models.TextField(verbose_name="Текст комментария")
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Дата создания")
+    parent = models.ForeignKey(
+        'self', 
+        on_delete=models.CASCADE, 
+        null=True, 
+        blank=True, 
+        related_name='replies', 
+        verbose_name="Родительский комментарий"
+    )
 
+    def get_all_descendants(self):
+        descendants = []
+        # Идем по дереву вглубь и собираем всех
+        for reply in self.replies.all().order_by('created_at'):
+            descendants.append(reply)
+            descendants.extend(reply.get_all_descendants())
+        return descendants
+
+    def get_root(self):
+        # Возвращает самый первый (корневой) комментарий в цепочке
+        if self.parent:
+            return self.parent.get_root()
+        return self
+    
     class Meta:
-        ordering = ['-created_at']  # Сначала старые, потом новые (снизу вверх)
+        ordering = ['-created_at']
         verbose_name = 'комментарий'
         verbose_name_plural = '8. Комментарии'
 

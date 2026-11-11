@@ -21,4 +21,5 @@ urlpatterns = [
     path('posts/<int:post_id>/dislike/', views.post_dislike_toggle_view, name="post_dislike"),
     path('products/<int:product_id>/favorite/', views.product_favorite_toggle_view, name="product_favorite_toggle"),
     path('posts/<int:post_id>/favorite/', views.post_favorite_toggle_view, name="post_favorite_toggle"),
+    path('comment/<int:comment_id>/delete/', views.comment_delete_view, name='comment_delete'),
 ]
