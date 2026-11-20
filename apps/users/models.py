@@ -14,44 +14,21 @@ class Profile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='profile')
     
     # Настройки для личного профиля
-    profile_products_nav = models.CharField(
-        max_length=10,
-        choices=PAGINATION_CHOICES,
-        default='buttons',
-        verbose_name='Товары в профиле'
-    )
-    profile_posts_nav = models.CharField(
-        max_length=10,
-        choices=PAGINATION_CHOICES,
-        default='buttons',
-        verbose_name='Посты в профиле'
-    )
-    # Выбор коментариев
-    site_comments_nav = models.CharField(
-        max_length=10,
-        choices=PAGINATION_CHOICES,
-        default='buttons',
-        verbose_name='Комментарии на сайте'
-    )
+    profile_products_nav = models.CharField(max_length=10, choices=PAGINATION_CHOICES, default='infinite', verbose_name='Товары в профиле')
+    profile_posts_nav = models.CharField(max_length=10, choices=PAGINATION_CHOICES, default='infinite', verbose_name='Посты в профиле')
+    
+    # Настройки для избранного
+    profile_fav_products_nav = models.CharField(max_length=10, choices=PAGINATION_CHOICES, default='infinite', verbose_name='Избранные товары')
+    profile_fav_posts_nav = models.CharField(max_length=10, choices=PAGINATION_CHOICES, default='infinite', verbose_name='Избранные посты')
+    
     # Настройки для страниц сайта
-    site_products_nav = models.CharField(
-        max_length=10,
-        choices=PAGINATION_CHOICES,
-        default='buttons',
-        verbose_name='Товары на сайте'
-    )
-    site_posts_nav = models.CharField(
-        max_length=10,
-        choices=PAGINATION_CHOICES,
-        default='buttons',
-        verbose_name='Посты на сайте'
-    )
+    site_comments_nav = models.CharField(max_length=10, choices=PAGINATION_CHOICES, default='buttons', verbose_name='Комментарии на сайте')
+    site_products_nav = models.CharField(max_length=10, choices=PAGINATION_CHOICES, default='buttons', verbose_name='Товары на сайте')
+    site_posts_nav = models.CharField(max_length=10, choices=PAGINATION_CHOICES, default='buttons', verbose_name='Посты на сайте')
 
     def __str__(self):
         return f"Профиль для {self.user.username}"
 
-
-# Для автоматического создания профиля при регистрации пользователя
 @receiver(post_save, sender=User)
 def create_user_profile(sender, instance, created, **kwargs):
     if created:

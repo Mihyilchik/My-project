@@ -1,7 +1,9 @@
 {% load bootstrap_icons %}
 {% for product in products %}
     <div class="col">
-        <div class="card h-100 shadow-sm border-0 bg-white rounded-3 overflow-hidden">
+        <div class="card h-100 shadow-sm border-0 bg-white rounded-3 overflow-hidden position-relative">
+            
+            <!-- Блок с картинкой -->
             <div class="position-relative text-center overflow-hidden" style="height: 200px; width: 100%;">
                 {% if product.image %}
                     <div style="background-image: url('{{ product.image.url }}'); background-size: cover; background-position: center; width: 100%; height: 100%; filter: blur(15px); position: absolute; top: 0; left: 0; z-index: 1;"></div>
@@ -13,7 +15,9 @@
                         <div class="text-muted d-flex align-items-center justify-content-center h-100 w-100 bg-light border-bottom">Нет изображения</div>
                     {% endif %}
                 </a>
-                <button type="button" class="btn p-0 position-absolute top-0 end-0 favorite-btn border-0 bg-transparent" data-product-id="{{ product.id }}" style="z-index: 20; width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; margin-top: 8px; margin-end: 8px;" title="Добавить в избранное">
+                
+                <!-- Кнопка избранного -->
+                <button type="button" class="btn p-0 position-absolute top-0 end-0 favorite-btn border-0 bg-transparent position-relative z-2" data-product-id="{{ product.id }}" style="z-index: 20; width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; margin-top: 8px; margin-end: 8px;" title="Добавить в избранное">
                     <span style="font-size: 1.8rem; line-height: 1; transform: scale(1.6); transform-origin: center; filter: drop-shadow(0px 2px 4px rgba(0,0,0,0.6)); display: inline-block;">
                         {% if user in product.favorited_by.all %}
                             {% bs_icon 'heart-fill' extra_classes='text-danger' %}
@@ -23,37 +27,43 @@
                     </span>
                 </button>
             </div>
+
             <div class="card-body d-flex flex-column">
                 <div class="d-flex justify-content-between align-items-start mb-2">
                     <h5 class="card-title mb-0 text-dark fw-bold">
-                        <a href="{% url 'blog:product_detail' product.id %}" class="text-decoration-none text-dark hover-primary">{{ product.title }}</a>
+                        <a href="{% url 'blog:product_detail' product.id %}" class="text-decoration-none text-dark hover-primary stretched-link">{{ product.title }}</a>
                     </h5>
-                    {% if product.category %}<span class="badge bg-secondary text-white">{{ product.category.name }}</span>{% endif %}
+                    {% if product.category %}<span class="badge bg-secondary text-white position-relative z-2">{{ product.category.name }}</span>{% endif %}
                 </div>
+                
                 <p class="card-text text-muted flex-grow-1" style="font-size: 0.95rem;">{{ product.description }}</p>
+                
                 {% if product.tags.all %}
                     <div class="d-flex align-items-center flex-wrap gap-1 mt-2">
                         {% for tag in product.tags.all %}
                             {% if tag.slug %}
-                                <a href="{% url 'blog:product_tag_posts' tag.slug %}" class="badge text-decoration-none fw-normal px-2 py-1 rounded-2 transition-all custom-tag">#{{ tag.name }}</a>
+                                <!-- Теги -->
+                                <a href="{% url 'blog:product_tag_posts' tag.slug %}" class="badge text-decoration-none fw-normal px-2 py-1 rounded-2 transition-all custom-tag position-relative z-2">#{{ tag.name }}</a>
                             {% else %}
                                 <span class="badge text-muted fw-normal px-2 py-1 rounded-2 custom-tag-static">{{ tag.name }}</span>
                             {% endif %}
                         {% endfor %}
                     </div>
                 {% endif %}
+                
                 <div class="border-top pt-3 mt-2" style="font-size: 0.85rem;">
                     <p class="mb-1 text-secondary"><strong>Продавец:</strong> {{ product.owner.username }}</p>
                     {% if product.manufacturer %}
                         <p class="mb-1 text-secondary"><strong>Производитель:</strong> {{ product.manufacturer.name }} ({{ product.manufacturer.country }})</p>
                     {% endif %}
                 </div>
+                
                 <div class="d-flex justify-content-between align-items-center mt-3 border-top pt-3">
                     <span class="fs-5 fw-bold text-success">{{ product.price }} руб.</span>
                     
                     {% if product.owner != user %}
-                        <!-- синяя кнопка корзины -->
-                        <button class="btn add-to-cart-btn d-flex align-items-center justify-content-center shadow-sm" 
+                        <!--  Кнопка корзины -->
+                        <button class="btn add-to-cart-btn d-flex align-items-center justify-content-center shadow-sm position-relative z-2" 
                                 style="background-color: #0d6efd; color: white; width: 50px; height: 50px; border-radius: 10px; border: none; transition: all 0.2s; opacity: 0.6;"
                                 title="Добавить в корзину"
                                 data-id="{{ product.id }}" 
@@ -63,7 +73,8 @@
                             {% bs_icon 'cart-plus' size='24px' %}
                         </button>
                     {% else %}
-                        <div class="btn-group">
+                        <!-- Кнопки редактирования -->
+                        <div class="btn-group position-relative z-2">
                             <a href="{% url 'blog:product_edit' product.id %}" class="btn btn-sm btn-outline-primary">Редактировать</a>
                             <a href="{% url 'blog:product_remove' product.id %}" class="btn btn-sm btn-outline-danger">Удалить</a>
                         </div>

@@ -1,97 +1,93 @@
 document.addEventListener('DOMContentLoaded', function () {
     let isLoading = false;
+
     function loadMore(loadingBlock) {
         const nextPageUrl = loadingBlock.getAttribute('data-next-url');
         const type = loadingBlock.getAttribute('data-type');
 
-        if (!nextPageUrl || nextPageUrl === '') {
-            loadingBlock.remove();
-            updateLoadMoreButton(type, null);
-            return;
-        }
+        if (!nextPageUrl || nextPageUrl === '' || isLoading) return;
 
         isLoading = true;
         const spinner = loadingBlock.querySelector('.spinner-border');
         if (spinner) spinner.style.display = 'inline-block';
 
-        fetch(nextPageUrl, {
-            headers: { 'X-Requested-With': 'XMLHttpRequest' }
-        })
+        fetch(nextPageUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
         .then(response => {
-            if (!response.ok) throw new Error('Ошибка сервера: ' + response.status);
-            return response.json(); 
+            if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+            return response.json();
         })
         .then(data => {
-            const containerSelector = type === 'posts' ? '.posts-container' : 
-                                        (type === 'products' ? '.products-container' : 
-                                        (type === 'comments' ? '.comments-list' : null));
-            const currentContainer = document.querySelector(containerSelector);
+            // Определяем, какой контейнер искать
+            const containerSelector = (type === 'posts' || type === 'fav_posts') ? '.posts-container' : '.products-container';
+            
+            let targetPaneId = null;
+            if (type === 'products') targetPaneId = '#products-content';
+            if (type === 'posts') targetPaneId = '#posts-content';
+            if (type === 'fav_products') targetPaneId = '#fav-products-content';
+            if (type === 'fav_posts') targetPaneId = '#fav-posts-content';
+            
+            let currentContainer = null;
 
-            if (data.html && currentContainer) {
-                currentContainer.insertAdjacentHTML('beforeend', data.html);
-                currentContainer.querySelectorAll('.date-field').forEach(el => {
-                    if (typeof formatDateElement === 'function') {
-                        formatDateElement(el);
-                    }
-                });
+            // 1. Пытаемся найти контейнер внутри вкладки (для страницы профиля)
+            if (targetPaneId) {
+                const pane = document.querySelector(targetPaneId);
+                if (pane) {
+                    currentContainer = pane.querySelector(containerSelector);
+                }
+            }
+            
+            // 2. Если не нашли (например, мы на главной странице), ищем просто по классу
+            if (!currentContainer) {
+                currentContainer = document.querySelector(containerSelector);
             }
 
-            if (data.next_url) {
+            if (data.html && data.html.trim() !== '' && currentContainer) {
+                currentContainer.insertAdjacentHTML('beforeend', data.html);
+                
+                // ВАЖНО: Говорим скрипту дат, что появились новые элементы!
+                document.dispatchEvent(new CustomEvent('newContentAdded', { detail: { container: currentContainer } }));
+            }
+
+            // Защита от бесконечного цикла
+            if (data.next_url && data.next_url !== nextPageUrl) {
                 loadingBlock.setAttribute('data-next-url', data.next_url);
-                updateLoadMoreButton(type, data.next_url);
             } else {
                 loadingBlock.remove();
-                updateLoadMoreButton(type, null);
             }
+            
             isLoading = false;
             if (spinner) spinner.style.display = 'none';
+            setTimeout(checkAndLoad, 100);
         })
         .catch(error => {
             console.error('🔥 ОШИБКА:', error);
             isLoading = false;
             if (spinner) spinner.style.display = 'none';
+            loadingBlock.remove();
         });
     }
 
-    function updateLoadMoreButton(type, nextUrl) {
-        const btn = document.querySelector(`.load-more-btn[data-type="${type}"]`);
-        if (!btn) return;
-        if (nextUrl) {
-            btn.setAttribute('data-next-url', nextUrl);
-            btn.style.display = '';
-        } else {
-            btn.style.display = 'none';
+    function checkAndLoad() {
+        if (isLoading) return;
+        const loadingBlocks = Array.from(document.querySelectorAll('.loading')).filter(el => el.offsetParent !== null);
+        if (loadingBlocks.length === 0) return;
+
+        const loadingBlock = loadingBlocks[0];
+        if (!loadingBlock.getAttribute('data-next-url')) return;
+
+        const rect = loadingBlock.getBoundingClientRect();
+        if (rect.top <= window.innerHeight + 400) {
+            loadMore(loadingBlock);
         }
     }
 
-    window.addEventListener('scroll', function () {
-        if ((window.innerHeight + window.scrollY) >= document.documentElement.scrollHeight - 400) {
-            if (isLoading) return;
+    window.addEventListener('scroll', checkAndLoad);
 
-            const loadingBlocks = Array.from(document.querySelectorAll('.loading')).filter(el => el.offsetParent !== null);
-            if (loadingBlocks.length === 0) return;
-
-            const loadingBlock = loadingBlocks[0];
-            loadMore(loadingBlock);
-        }
+    document.querySelectorAll('button[data-bs-toggle="tab"]').forEach(tab => {
+        tab.addEventListener('shown.bs.tab', function () {
+            setTimeout(checkAndLoad, 200);
+        });
     });
 
-    document.addEventListener('click', function(e) {
-        const btn = e.target.closest('.load-more-btn');
-        if (btn && !isLoading) {
-            const type = btn.getAttribute('data-type');
-            const nextUrl = btn.getAttribute('data-next-url');
-            if (!nextUrl) return;
-            let loadingBlock = document.querySelector(`.loading[data-type="${type}"]`);
-            if (!loadingBlock) {
-                loadingBlock = document.createElement('div');
-                loadingBlock.className = 'loading text-center my-4';
-                loadingBlock.setAttribute('data-type', type);
-                loadingBlock.innerHTML = '<div class="spinner-border text-primary" role="status" style="display: none;"></div>';
-                btn.parentNode.insertBefore(loadingBlock, btn.nextSibling);
-            }
-            loadingBlock.setAttribute('data-next-url', nextUrl);
-            loadMore(loadingBlock);
-        }
-    });
+    setTimeout(checkAndLoad, 500);
 });

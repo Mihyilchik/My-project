@@ -27,6 +27,7 @@ class ProfileSettingsForm(forms.ModelForm):
         widget=forms.TextInput(attrs={'class': 'form-control'})
     )
     
+    # --- Мои материалы ---
     profile_products_nav = forms.ChoiceField(
         choices=Profile.PAGINATION_CHOICES,
         label='Товары в моём профиле:',
@@ -37,6 +38,20 @@ class ProfileSettingsForm(forms.ModelForm):
         label='Посты в моём профиле:',
         widget=forms.Select(attrs={'class': 'form-select'})
     )
+    
+    # --- Избранные материалы ---
+    profile_fav_products_nav = forms.ChoiceField(
+        choices=Profile.PAGINATION_CHOICES,
+        label='Избранные товары в профиле:',
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
+    profile_fav_posts_nav = forms.ChoiceField(
+        choices=Profile.PAGINATION_CHOICES,
+        label='Избранные посты в профиле:',
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
+
+    # --- На страницах сайта ---
     site_products_nav = forms.ChoiceField(
         choices=Profile.PAGINATION_CHOICES,
         label='Товары на главной странице:',
@@ -55,7 +70,15 @@ class ProfileSettingsForm(forms.ModelForm):
 
     class Meta:
         model = Profile
-        fields = ['profile_products_nav', 'profile_posts_nav', 'site_products_nav', 'site_posts_nav', 'site_comments_nav'] 
+        fields = [
+            'profile_products_nav', 
+            'profile_posts_nav', 
+            'profile_fav_products_nav',
+            'profile_fav_posts_nav', 
+            'site_products_nav', 
+            'site_posts_nav', 
+            'site_comments_nav'
+        ] 
 
     def __init__(self, *args, **kwargs):
         user = kwargs.pop('user', None)

@@ -56,35 +56,51 @@ class ProfileView(DetailView):
 
     def get_queryset(self):
         return super().get_queryset().prefetch_related(
-            'posts__tags', 
-            'posts__category', 
-            'products__tags', 
-            'products__category'
+            'posts__tags', 'posts__category', 'products__tags', 'products__category'
         )
 
     def get_context_data(self, **kwargs):
         self.object_list = self.get_queryset() 
-        
         user = self.object
         context = super().get_context_data(**kwargs)
-        active_tab = self.request.GET.get('tab', 'products')
-        posts_list = user.posts.all()
-        page_number = self.request.GET.get('page', 1)
-        posts_paginator = Paginator(posts_list, 3)
-        context['posts_page_obj'] = posts_paginator.get_page(page_number)
-        context['posts'] = context['posts_page_obj']
-        products_list = user.products.all()
-        p_page = self.request.GET.get('products_page', 1)
-        products_paginator = Paginator(products_list, 6)
-        context['products_page_obj'] = products_paginator.get_page(p_page)
-        context['products'] = context['products_page_obj']
+        active_tab = self.request.GET.get('tab', 'favorite_products')
         
+        # Мои посты
+        posts_list = user.posts.all()
+        posts_paginator = Paginator(posts_list, 3)
+        context['posts_page_obj'] = posts_paginator.get_page(self.request.GET.get('page', 1))
+        context['posts'] = context['posts_page_obj']
+        
+        # Мои товары
+        products_list = user.products.all()
+        products_paginator = Paginator(products_list, 6)
+        context['products_page_obj'] = products_paginator.get_page(self.request.GET.get('products_page', 1))
+        context['products'] = context['products_page_obj']
+        context['has_products'] = user.products.exists()
+        
+        # Избранные товары
+        favorite_products = user.favorite_products.all()
+        fp_paginator = Paginator(favorite_products, 6)
+        context['favorite_products_page_obj'] = fp_paginator.get_page(self.request.GET.get('favorite_products_page', 1))
+        context['favorite_products'] = context['favorite_products_page_obj']
+        
+        # Избранные посты
+        favorite_posts = user.favorite_posts.all()
+        fpo_paginator = Paginator(favorite_posts, 3)
+        context['favorite_posts_page_obj'] = fpo_paginator.get_page(self.request.GET.get('favorite_posts_page', 1))
+        context['favorite_posts'] = context['favorite_posts_page_obj']
+
+        # Настройки
         if hasattr(user, 'profile'):
             context['profile_products_nav'] = user.profile.profile_products_nav
             context['profile_posts_nav'] = user.profile.profile_posts_nav
+            context['profile_fav_products_nav'] = user.profile.profile_fav_products_nav
+            context['profile_fav_posts_nav'] = user.profile.profile_fav_posts_nav
         else:
-            context['profile_products_nav'] = 'buttons'
-            context['profile_posts_nav'] = 'buttons'
+            context['profile_products_nav'] = 'infinite'
+            context['profile_posts_nav'] = 'infinite'
+            context['profile_fav_products_nav'] = 'infinite'
+            context['profile_fav_posts_nav'] = 'infinite'
             
         context['active_tab'] = active_tab
         return context
@@ -93,28 +109,54 @@ class ProfileView(DetailView):
         self.object = self.get_object()
         context = self.get_context_data()
         
-        # Обработка AJAX для бесконечного скролла
         if request.headers.get('x-requested-with') == 'XMLHttpRequest':
-            if request.GET.get('fetch') == 'products':
-                html = render_to_string('users/includes/profile_product_cards.html', context, request=request)
-                next_url = ''
+            fetch_type = request.GET.get('fetch')
+            html, next_url = '', ''
+
+            # Мои товары
+            if fetch_type == 'products' and context['profile_products_nav'] == 'infinite':
+                html = render_to_string('users/includes/profile_product_cards.html', {'products': context['products']}, request=request)
                 if context['products_page_obj'].has_next():
                     query = request.GET.copy()
                     query['products_page'] = context['products_page_obj'].next_page_number()
                     query['fetch'] = 'products'
+                    query['tab'] = 'products'
                     next_url = '?' + query.urlencode()
-            else:
-                html = render_to_string('users/includes/profile_post_cards.html', context, request=request)
-                next_url = ''
+                    
+            # Мои посты
+            elif fetch_type == 'posts' and context['profile_posts_nav'] == 'infinite':
+                html = render_to_string('users/includes/profile_post_cards.html', {'posts': context['posts']}, request=request)
                 if context['posts_page_obj'].has_next():
                     query = request.GET.copy()
                     query['page'] = context['posts_page_obj'].next_page_number()
                     query['fetch'] = 'posts'
+                    query['tab'] = 'posts'
+                    next_url = '?' + query.urlencode()
+
+            # Избранные товары
+            elif fetch_type == 'fav_products' and context['profile_fav_products_nav'] == 'infinite':
+                html = render_to_string('users/includes/profile_product_cards.html', {'products': context['favorite_products']}, request=request)
+                if context['favorite_products_page_obj'].has_next():
+                    query = request.GET.copy()
+                    query['favorite_products_page'] = context['favorite_products_page_obj'].next_page_number()
+                    query['fetch'] = 'fav_products'
+                    query['tab'] = 'favorite_products'
+                    next_url = '?' + query.urlencode()
+
+            # Избранные посты
+            elif fetch_type == 'fav_posts' and context['profile_fav_posts_nav'] == 'infinite':
+                html = render_to_string('users/includes/profile_post_cards.html', {'posts': context['favorite_posts']}, request=request)
+                if context['favorite_posts_page_obj'].has_next():
+                    query = request.GET.copy()
+                    query['favorite_posts_page'] = context['favorite_posts_page_obj'].next_page_number()
+                    query['fetch'] = 'fav_posts'
+                    query['tab'] = 'favorite_posts'
                     next_url = '?' + query.urlencode()
                     
             return JsonResponse({'html': html, 'next_url': next_url})
             
         return self.render_to_response(context)
+
 
 class SettingsView(LoginRequiredMixin, UpdateView):
     model = Profile

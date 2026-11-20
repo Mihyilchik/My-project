@@ -22,41 +22,63 @@
                     {% endif %}
                 </div>
 
-                <h5 class="border-bottom pb-2 mb-3 text-dark fw-bold">Кастомизация отображения</h5>
+                                <h5 class="border-bottom pb-2 mb-3 text-dark fw-bold">Кастомизация отображения</h5>
                 
-                <div class="row g-3">
-                    <!-- В личном профиле -->
+                <!-- Мои материалы -->
+                <h6 class="text-primary fw-bold mb-3 mt-4"> Мои товары и посты (в личном профиле)</h6>
+                <div class="row g-3 mb-4">
                     <div class="col-md-6">
                         <div class="p-3 bg-light rounded-3 h-100 border">
-                            <span class="fw-bold d-block mb-3 text-primary">⚙️ В личном профиле:</span>
-                            <div class="mb-3">
-                                <label class="form-label small text-muted mb-1">{{ form.profile_products_nav.label }}</label>
-                                {{ form.profile_products_nav }}
-                            </div>
-                            <div class="mb-1">
-                                <label class="form-label small text-muted mb-1">{{ form.profile_posts_nav.label }}</label>
-                                {{ form.profile_posts_nav }}
-                            </div>
+                            <label class="form-label small text-muted mb-1">{{ form.profile_products_nav.label }}</label>
+                            {{ form.profile_products_nav }}
                         </div>
                     </div>
-
-                    <!-- На страницах сайта -->
                     <div class="col-md-6">
                         <div class="p-3 bg-light rounded-3 h-100 border">
-                            <span class="fw-bold d-block mb-3 text-success"> На страницах сайта:</span>
-                            <div class="mb-3">
-                                <label class="form-label small text-muted mb-1">{{ form.site_products_nav.label }}</label>
-                                {{ form.site_products_nav }}
-                            </div>
-                            <div class="mb-3">
-                                <label class="form-label small text-muted mb-1">{{ form.site_posts_nav.label }}</label>
-                                {{ form.site_posts_nav }}
-                            </div>
-                            <div class="mb-1">
-                                <label class="form-label small text-muted mb-1">{{ form.site_comments_nav.label }}</label>
-                                {{ form.site_comments_nav }}
-                            </div>
+                            <label class="form-label small text-muted mb-1">{{ form.profile_posts_nav.label }}</label>
+                            {{ form.profile_posts_nav }}
                         </div>
+                    </div>
+                </div>
+
+                <!-- Избранное -->
+                <h6 class="text-danger fw-bold mb-3 mt-4"> Избранные товары и посты (в личном профиле)</h6>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <div class="p-3 bg-light rounded-3 h-100 border">
+                            <label class="form-label small text-muted mb-1">{{ form.profile_fav_products_nav.label }}</label>
+                            {{ form.profile_fav_products_nav }}
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="p-3 bg-light rounded-3 h-100 border">
+                            <label class="form-label small text-muted mb-1">{{ form.profile_fav_posts_nav.label }}</label>
+                            {{ form.profile_fav_posts_nav }}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Настройки страниц сайта -->
+                <h6 class="text-success fw-bold mb-3 mt-4"> На страницах сайта (общая лента)</h6>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <div class="p-3 bg-light rounded-3 h-100 border">
+                            <label class="form-label small text-muted mb-1">{{ form.site_products_nav.label }}</label>
+                            {{ form.site_products_nav }}
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="p-3 bg-light rounded-3 h-100 border">
+                            <label class="form-label small text-muted mb-1">{{ form.site_posts_nav.label }}</label>
+                            {{ form.site_posts_nav }}
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="p-3 bg-light rounded-3 h-100 border">
+                            <label class="form-label small text-muted mb-1">{{ form.site_comments_nav.label }}</label>
+                            {{ form.site_comments_nav }}
+                        </div>
+                    </div>
                 </div>
                 
                 <button type="submit" class="btn btn-primary mt-4 px-4 shadow-sm">Сохранить изменения</button>

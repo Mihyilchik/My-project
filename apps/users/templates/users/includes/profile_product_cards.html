@@ -1,16 +1,15 @@
 {% load bootstrap_icons %}
 {% for product in products %}
     <div class="col">
-        <div class="card h-100 shadow-sm border-light">
-            <div class="card-body">
-                <h5 class="card-title fw-bold text-dark">{{ product.title }}</h5>
-                <p class="card-text text-muted small">{{ product.description|truncatewords:12 }}</p>
-                <p class="card-text fw-bold mb-0" style="color: #198754; font-size: 1.1rem;">Цена: {{ product.price }} руб.</p>
+        <a href="{% url 'blog:product_detail' product_id=product.id %}" class="text-decoration-none">
+            <div class="card h-100 shadow-sm border-light profile-card-hover">
+                <div class="card-body">
+                    <h5 class="card-title fw-bold text-dark">{{ product.title }}</h5>
+                    <p class="card-text text-muted small">{{ product.description|truncatewords:12 }}</p>
+                    <p class="card-text fw-bold mb-0" style="color: #198754; font-size: 1.1rem;">Цена: {{ product.price }} руб.</p>
+                </div>
             </div>
-            <div class="card-footer bg-transparent border-top-0 pt-0">
-                <span class="badge bg-light text-secondary border p-2">Добавлен: {{ product.created_at|date:"d.m.Y" }}</span>
-            </div>
-        </div>
+        </a>
     </div>
 {% empty %}
     <div class="col-12">

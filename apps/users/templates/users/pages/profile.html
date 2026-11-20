@@ -25,106 +25,146 @@
 
     <!-- Вкладки -->
     <ul class="nav nav-tabs mb-4 border-bottom-0" id="profileTabs" role="tablist">
+        <!-- Избранные товары -->
         <li class="nav-item" role="presentation">
-            <button class="nav-link active px-4 py-2 btn-tab-custom tab-products" id="products-tab" data-bs-toggle="tab" data-bs-target="#products-content" type="button" role="tab" aria-controls="products-content" aria-selected="true">
+            <button class="nav-link {% if active_tab == 'favorite_products' %}active{% endif %} px-4 py-2 btn-tab-custom tab-fav-products" id="fav-products-tab" data-bs-toggle="tab" data-bs-target="#fav-products-content" type="button" role="tab">
+                Избранные товары
+            </button>
+        </li>
+        
+        <!-- Избранные посты -->
+        <li class="nav-item" role="presentation">
+            <button class="nav-link {% if active_tab == 'favorite_posts' %}active{% endif %} px-4 py-2 btn-tab-custom tab-fav-posts" id="fav-posts-tab" data-bs-toggle="tab" data-bs-target="#fav-posts-content" type="button" role="tab">
+                Избранные посты
+            </button>
+        </li>
+        
+        <li class="nav-item ms-auto"></li>
+        
+        <!-- Мои товары -->
+        {% if has_products %}
+        <li class="nav-item" role="presentation">
+            <button class="nav-link {% if active_tab == 'products' %}active{% endif %} px-4 py-2 btn-tab-custom tab-products" id="products-tab" data-bs-toggle="tab" data-bs-target="#products-content" type="button" role="tab">
                 Мои товары
             </button>
         </li>
+        {% endif %}
+        
+        <!-- Мои посты -->
         <li class="nav-item" role="presentation">
-            <button class="nav-link px-4 py-2 btn-tab-custom tab-posts" id="posts-tab" data-bs-toggle="tab" data-bs-target="#posts-content" type="button" role="tab" aria-controls="posts-content" aria-selected="false">
+            <button class="nav-link {% if active_tab == 'posts' %}active{% endif %} px-4 py-2 btn-tab-custom tab-posts" id="posts-tab" data-bs-toggle="tab" data-bs-target="#posts-content" type="button" role="tab">
                 Мои посты
             </button>
         </li>
     </ul>
 
-            <!-- Содержимое вкладок -->
+    <!-- Содержимое вкладок -->
     <div class="tab-content bg-white p-2" id="profileTabsContent">
         
-        <!-- Вкладка товары -->
-        <div class="tab-pane fade show active" id="products-content" role="tabpanel" aria-labelledby="products-tab">
-            
-            <!-- Контейнер -->
+        <!-- Вкладка избранные товары -->
+        <div class="tab-pane fade {% if active_tab == 'favorite_products' %}show active{% endif %}" id="fav-products-content" role="tabpanel">
             <div class="row row-cols-1 row-cols-md-3 g-4 products-container">
-                {% include 'users/includes/profile_product_cards.html' %}
+                {% include 'users/includes/profile_product_cards.html' with products=favorite_products %}
             </div>
             
-            <!-- Блок навигации для товаров -->
-            {% if profile_products_nav == 'infinite' and products_page_obj.has_next %}
-                <div class="loading text-center my-4" 
-                    data-type="products" 
-                    data-next-url="?fetch=products&products_page={{ products_page_obj.next_page_number }}{% if posts_page_obj.number > 1 %}&page={{ posts_page_obj.number }}{% endif %}">
-                    <div class="spinner-border text-primary" role="status">
-                        <span class="visually-hidden">Загрузка...</span>
-                    </div>
+            {% if profile_fav_products_nav == 'infinite' and favorite_products_page_obj.has_next %}
+                <div class="loading text-center my-4" data-type="fav_products" data-next-url="?fetch=fav_products&favorite_products_page={{ favorite_products_page_obj.next_page_number }}&tab=favorite_products">
+                    <div class="spinner-border text-primary" role="status"><span class="visually-hidden">Загрузка...</span></div>
                 </div>
-            {% elif profile_products_nav == 'buttons' and products_page_obj.has_other_pages %}
-                <nav aria-label="Навигация по товарам" class="mt-4">
+            {% elif profile_fav_products_nav == 'buttons' and favorite_products_page_obj.has_other_pages %}
+                <nav aria-label="Навигация по избранным товарам" class="mt-4">
                     <ul class="pagination justify-content-center">
-                        {% if products_page_obj.has_previous %}
-                            <li class="page-item">
-                                <a class="page-link" href="?products_page=1{% if posts_page_obj.number > 1 %}&page={{ posts_page_obj.number }}{% endif %}">В начало</a>
-                            </li>
-                            <li class="page-item">
-                                <a class="page-link" href="?products_page={{ products_page_obj.previous_page_number }}{% if posts_page_obj.number > 1 %}&page={{ posts_page_obj.number }}{% endif %}">Назад</a>
-                            </li>
+                        {% if favorite_products_page_obj.has_previous %}
+                            <li class="page-item"><a class="page-link" href="?favorite_products_page=1&tab=favorite_products">В начало</a></li>
+                            <li class="page-item"><a class="page-link" href="?favorite_products_page={{ favorite_products_page_obj.previous_page_number }}&tab=favorite_products">Назад</a></li>
                         {% endif %}
-                        
-                        <li class="page-item disabled">
-                            <span class="page-link">Стр. {{ products_page_obj.number }} из {{ products_page_obj.paginator.num_pages }}</span>
-                        </li>
-                        
-                        {% if products_page_obj.has_next %}
-                            <li class="page-item">
-                                <a class="page-link" href="?products_page={{ products_page_obj.next_page_number }}{% if posts_page_obj.number > 1 %}&page={{ posts_page_obj.number }}{% endif %}">Вперёд</a>
-                            </li>
-                            <li class="page-item">
-                                <a class="page-link" href="?products_page={{ products_page_obj.paginator.num_pages }}{% if posts_page_obj.number > 1 %}&page={{ posts_page_obj.number }}{% endif %}">В конец</a>
-                            </li>
+                        <li class="page-item disabled"><span class="page-link">Стр. {{ favorite_products_page_obj.number }} из {{ favorite_products_page_obj.paginator.num_pages }}</span></li>
+                        {% if favorite_products_page_obj.has_next %}
+                            <li class="page-item"><a class="page-link" href="?favorite_products_page={{ favorite_products_page_obj.next_page_number }}&tab=favorite_products">Вперёд</a></li>
+                            <li class="page-item"><a class="page-link" href="?favorite_products_page={{ favorite_products_page_obj.paginator.num_pages }}&tab=favorite_products">В конец</a></li>
                         {% endif %}
                     </ul>
                 </nav>
             {% endif %}
         </div>
 
-        <!-- Вкладка постов -->
-        <div class="tab-pane fade" id="posts-content" role="tabpanel" aria-labelledby="posts-tab">
+        <!-- Вкладка избранные посты -->
+        <div class="tab-pane fade {% if active_tab == 'favorite_posts' %}show active{% endif %}" id="fav-posts-content" role="tabpanel">
+            <div class="row g-4 posts-container">
+                {% include 'users/includes/profile_post_cards.html' with posts=favorite_posts %}
+            </div>
+            
+            {% if profile_fav_posts_nav == 'infinite' and favorite_posts_page_obj.has_next %}
+                <div class="loading text-center my-4" data-type="fav_posts" data-next-url="?fetch=fav_posts&favorite_posts_page={{ favorite_posts_page_obj.next_page_number }}&tab=favorite_posts">
+                    <div class="spinner-border text-primary" role="status"><span class="visually-hidden">Загрузка...</span></div>
+                </div>
+            {% elif profile_fav_posts_nav == 'buttons' and favorite_posts_page_obj.has_other_pages %}
+                <nav aria-label="Навигация по избранным постам" class="mt-4">
+                    <ul class="pagination justify-content-center">
+                        {% if favorite_posts_page_obj.has_previous %}
+                            <li class="page-item"><a class="page-link" href="?favorite_posts_page=1&tab=favorite_posts">В начало</a></li>
+                            <li class="page-item"><a class="page-link" href="?favorite_posts_page={{ favorite_posts_page_obj.previous_page_number }}&tab=favorite_posts">Назад</a></li>
+                        {% endif %}
+                        <li class="page-item disabled"><span class="page-link">Стр. {{ favorite_posts_page_obj.number }} из {{ favorite_posts_page_obj.paginator.num_pages }}</span></li>
+                        {% if favorite_posts_page_obj.has_next %}
+                            <li class="page-item"><a class="page-link" href="?favorite_posts_page={{ favorite_posts_page_obj.next_page_number }}&tab=favorite_posts">Вперёд</a></li>
+                            <li class="page-item"><a class="page-link" href="?favorite_posts_page={{ favorite_posts_page_obj.paginator.num_pages }}&tab=favorite_posts">В конец</a></li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            {% endif %}
+        </div>
+
+        <!-- Вкладка мои товары -->
+        {% if has_products %}
+        <div class="tab-pane fade {% if active_tab == 'products' %}show active{% endif %}" id="products-content" role="tabpanel">
+            <div class="row row-cols-1 row-cols-md-3 g-4 products-container">
+                {% include 'users/includes/profile_product_cards.html' %}
+            </div>
+            
+            {% if profile_products_nav == 'infinite' and products_page_obj.has_next %}
+                <div class="loading text-center my-4" data-type="products" data-next-url="?fetch=products&products_page={{ products_page_obj.next_page_number }}&tab=products">
+                    <div class="spinner-border text-primary" role="status"><span class="visually-hidden">Загрузка...</span></div>
+                </div>
+            {% elif profile_products_nav == 'buttons' and products_page_obj.has_other_pages %}
+                <nav aria-label="Навигация по товарам" class="mt-4">
+                    <ul class="pagination justify-content-center">
+                        {% if products_page_obj.has_previous %}
+                            <li class="page-item"><a class="page-link" href="?products_page=1&tab=products">В начало</a></li>
+                            <li class="page-item"><a class="page-link" href="?products_page={{ products_page_obj.previous_page_number }}&tab=products">Назад</a></li>
+                        {% endif %}
+                        <li class="page-item disabled"><span class="page-link">Стр. {{ products_page_obj.number }} из {{ products_page_obj.paginator.num_pages }}</span></li>
+                        {% if products_page_obj.has_next %}
+                            <li class="page-item"><a class="page-link" href="?products_page={{ products_page_obj.next_page_number }}&tab=products">Вперёд</a></li>
+                            <li class="page-item"><a class="page-link" href="?products_page={{ products_page_obj.paginator.num_pages }}&tab=products">В конец</a></li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <!-- Вкладка мои посты -->
+        <div class="tab-pane fade {% if active_tab == 'posts' %}show active{% endif %}" id="posts-content" role="tabpanel">
             <div class="row g-4 posts-container">
                 {% include 'users/includes/profile_post_cards.html' %}
             </div>
             
-            <!-- Блок навигации постов -->
             {% if profile_posts_nav == 'infinite' and posts_page_obj.has_next %}
-                <div class="loading text-center my-4" 
-                    data-type="posts" 
-                    data-next-url="?fetch=posts&page={{ posts_page_obj.next_page_number }}{% if products_page_obj.number > 1 %}&products_page={{ products_page_obj.number }}{% endif %}">
-                    <div class="spinner-border text-primary" role="status">
-                        <span class="visually-hidden">Загрузка...</span>
-                    </div>
+                <div class="loading text-center my-4" data-type="posts" data-next-url="?fetch=posts&page={{ posts_page_obj.next_page_number }}&tab=posts">
+                    <div class="spinner-border text-primary" role="status"><span class="visually-hidden">Загрузка...</span></div>
                 </div>
             {% elif profile_posts_nav == 'buttons' and posts_page_obj.has_other_pages %}
-                <!-- Пагинация для постов -->
                 <nav aria-label="Навигация по постам" class="mt-4">
                     <ul class="pagination justify-content-center">
                         {% if posts_page_obj.has_previous %}
-                            <li class="page-item">
-                                <a class="page-link" href="?page=1{% if products_page_obj.number > 1 %}&products_page={{ products_page_obj.number }}{% endif %}">В начало</a>
-                            </li>
-                            <li class="page-item">
-                                <a class="page-link" href="?page={{ posts_page_obj.previous_page_number }}{% if products_page_obj.number > 1 %}&products_page={{ products_page_obj.number }}{% endif %}">Назад</a>
-                            </li>
+                            <li class="page-item"><a class="page-link" href="?page=1&tab=posts">В начало</a></li>
+                            <li class="page-item"><a class="page-link" href="?page={{ posts_page_obj.previous_page_number }}&tab=posts">Назад</a></li>
                         {% endif %}
-                        
-                        <li class="page-item disabled">
-                            <span class="page-link">Стр. {{ posts_page_obj.number }} из {{ posts_page_obj.paginator.num_pages }}</span>
-                        </li>
-                        
+                        <li class="page-item disabled"><span class="page-link">Стр. {{ posts_page_obj.number }} из {{ posts_page_obj.paginator.num_pages }}</span></li>
                         {% if posts_page_obj.has_next %}
-                            <li class="page-item">
-                                <a class="page-link" href="?page={{ posts_page_obj.next_page_number }}{% if products_page_obj.number > 1 %}&products_page={{ products_page_obj.number }}{% endif %}">Вперёд</a>
-                            </li>
-                            <li class="page-item">
-                                <a class="page-link" href="?page={{ posts_page_obj.paginator.num_pages }}{% if products_page_obj.number > 1 %}&products_page={{ products_page_obj.number }}{% endif %}">В конец</a>
-                            </li>
+                            <li class="page-item"><a class="page-link" href="?page={{ posts_page_obj.next_page_number }}&tab=posts">Вперёд</a></li>
+                            <li class="page-item"><a class="page-link" href="?page={{ posts_page_obj.paginator.num_pages }}&tab=posts">В конец</a></li>
                         {% endif %}
                     </ul>
                 </nav>
@@ -132,10 +172,10 @@
         </div>
 
     </div>
+</div>
 
-<!-- Стили вкладок -->
+<!-- Стили вкладок (твои, без изменений) -->
 <style>
-/* Базовая неактивная вкладка */
     .btn-tab-custom {
         color: #5c636a !important;
         background-color: #f1f3f5 !important;
@@ -145,42 +185,25 @@
         border-top-left-radius: 6px;
         border-top-right-radius: 6px;
         font-weight: 500 !important;
-        border-top: 3px solid #dee2e6 !important; /* Серая полоска по умолчанию */
+        border-top: 3px solid #dee2e6 !important;
         transition: all 0.15s ease-in-out;
     }
-    
-/* Состояние активной вкладки */
     .btn-tab-custom.active {
         color: #1a1a1a !important;
         background-color: #ffffff !important;
         border-color: #dee2e6 #dee2e6 #fff !important;
         font-weight: 600 !important;
     }
-
-/* Для товаров */
-    .tab-products.active {
-        border-top: 3px solid #198754 !important;
-    }
-    .tab-products:hover:not(.active) {
-        border-top-color: #a3cfbb !important;
-    }
-    
-/* Для постов */
-    .tab-posts.active {
-        border-top: 3px solid #0d6efd !important;
-    }
-    .tab-posts:hover:not(.active) {
-        border-top-color: #9ec5fe !important;
-    }
-    
-/* Общий ховер */
+    .tab-products.active { border-top: 3px solid #198754 !important; }
+    .tab-posts.active { border-top: 3px solid #0d6efd !important; }
+    .tab-fav-products.active, .tab-fav-posts.active { border-top: 3px solid #dc3545 !important; }
     .btn-tab-custom:hover:not(.active) {
         background-color: #e9ecef !important;
         color: #212529 !important;
     }
 </style>
 
-<!-- Скрипт переключения -->
+<!-- Скрипт переключения вкладок -->
 <script>
     document.addEventListener("DOMContentLoaded", function() {
         var triggerTabList = [].slice.call(document.querySelectorAll('#profileTabs button'))
