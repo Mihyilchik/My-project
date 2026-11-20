@@ -1,7 +1,6 @@
 {% load bootstrap_icons %}
 
 {% if comment.parent %}
-    <!-- ЭТО ОТВЕТ (РЕНДЕРИТСЯ В ПЛОСКОМ СПИСКЕ)    -->
     <div class="d-flex mb-3 comment-wrapper is-reply" id="comment-{{ comment.id }}">
         <div class="me-2 flex-shrink-0">
             <div class="bg-light rounded-circle d-flex align-items-center justify-content-center text-secondary border" style="width: 35px; height: 35px;">
@@ -51,7 +50,7 @@
     </div>
 
 {% else %}
-    <!-- ЭТО КОРНЕВОЙ КОММЕНТАРИЙ                   -->
+    <!-- Корневой коментарий -->
     <div class="d-flex mb-4 comment-wrapper" id="comment-{{ comment.id }}">
         <div class="me-3 flex-shrink-0">
             <div class="bg-light rounded-circle d-flex align-items-center justify-content-center text-secondary border" style="width: 45px; height: 45px;">
@@ -92,7 +91,7 @@
             </div>
             <div class="reply-form-container mt-2 d-none" id="reply-form-container-{{ comment.id }}"></div>
 
-            <!-- ЕДИНЫЙ ПЛОСКИЙ СПИСОК ВСЕХ ОТВЕТОВ -->
+            <!-- Список всех ответов -->
             {% with replies=comment.all_replies %}
                 {% with replies_count=replies|length %}
                 <div class="replies-block mt-2" 
@@ -107,11 +106,10 @@
                     </button>
 
                     <div class="replies-wrapper d-none" id="replies-wrapper-{{ comment.id }}">
-                        <!-- Один отступ для всех ответов -->
+                        <!-- Отступ для всех ответов -->
                         <div class="replies-list ms-3 ps-3 border-start" id="replies-{{ comment.id }}">
                             {% for reply in replies %}
                                 <div class="reply-item" data-index="{{ forloop.counter0 }}" {% if forloop.counter0 >= 5 %}style="display: none;"{% endif %}>
-                                    <!-- Рекурсивно вызываем шаблон, но он уже поймет, что это parent -->
                                     {% include 'blog/includes/single_comment.html' with comment=reply %}
                                 </div>
                             {% endfor %}

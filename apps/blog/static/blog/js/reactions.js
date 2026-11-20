@@ -19,18 +19,18 @@ if (postReactions) {
         const data = await postAction(url)
 
         if (data) {
-            // Обновляем циферки на экране из ответа сервера
+            // Обновление цифер на экране
             likesCount.textContent = data.likes_count
             dislikesCount.textContent = data.dislikes_count
 
-            // Переключаем внешний вид кнопки лайка
+            // Переключение внешнего вида лайка
             if (data.has_liked) {
                 likeBtn.className = 'btn btn-success'
             } else {
                 likeBtn.className = 'btn btn-light text-muted'
             }
 
-            // Переключаем внешний вид кнопки дизлайка
+            // Переключение внешнего вида дизлайка
             if (data.has_disliked) {
                 dislikeBtn.className = 'btn btn-danger'
             } else {

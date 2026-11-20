@@ -33,7 +33,7 @@ class Profile(models.Model):
         default='buttons',
         verbose_name='Комментарии на сайте'
     )
-    # Настройки для общих страниц сайта (ленты)
+    # Настройки для страниц сайта
     site_products_nav = models.CharField(
         max_length=10,
         choices=PAGINATION_CHOICES,
@@ -51,7 +51,7 @@ class Profile(models.Model):
         return f"Профиль для {self.user.username}"
 
 
-# Сигналы для автоматического создания профиля при регистрации пользователя
+# Для автоматического создания профиля при регистрации пользователя
 @receiver(post_save, sender=User)
 def create_user_profile(sender, instance, created, **kwargs):
     if created:

@@ -6,7 +6,7 @@
     <h2 class="mb-1">Настройки аккаунта</h2>
     <p class="text-muted small mb-4">Управляйте своими личными данными и отображением разделов сайта</p>
 
-    <!-- Форма основных настроек и кастомизации -->
+    <!-- Форма основных настроек -->
     <form method="post" class="mb-5">
         {% csrf_token %}
         <div class="card shadow-sm mb-4">
@@ -25,7 +25,7 @@
                 <h5 class="border-bottom pb-2 mb-3 text-dark fw-bold">Кастомизация отображения</h5>
                 
                 <div class="row g-3">
-                    <!-- Блок: В личном профиле -->
+                    <!-- В личном профиле -->
                     <div class="col-md-6">
                         <div class="p-3 bg-light rounded-3 h-100 border">
                             <span class="fw-bold d-block mb-3 text-primary">⚙️ В личном профиле:</span>
@@ -40,7 +40,7 @@
                         </div>
                     </div>
 
-                    <!-- Блок: На страницах сайта -->
+                    <!-- На страницах сайта -->
                     <div class="col-md-6">
                         <div class="p-3 bg-light rounded-3 h-100 border">
                             <span class="fw-bold d-block mb-3 text-success"> На страницах сайта:</span>
@@ -64,7 +64,7 @@
         </div>
     </form>
 
-    <!-- Форма безопасности и смены пароля -->
+    <!-- Форма безопасности -->
     <form method="post">
         {% csrf_token %}
         <div class="card shadow-sm mb-5">

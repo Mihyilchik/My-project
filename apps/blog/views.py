@@ -12,6 +12,8 @@ from django.http import JsonResponse
 from django.views.decorators.http import require_POST
 from django.template.loader import render_to_string
 from django.core.paginator import Paginator
+from django.views.generic import TemplateView
+
 
 
 class HomePageView(ListView):
@@ -388,11 +390,8 @@ class PostDetailView(DetailView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['comment_form'] = CommentForm()
-        
-        # Берем только корневые комментарии
         comments_list = self.object.comments.filter(parent__isnull=True).select_related('author')
         
-        # Для каждого корневого собираем ВСЕ ответы в один плоский список
         for comment in comments_list:
             comment.all_replies = comment.get_all_descendants()
         
@@ -424,12 +423,8 @@ class PostDetailView(DetailView):
             comment.save()
             
             if request.headers.get('x-requested-with') == 'XMLHttpRequest':
-                # Находим корневой комментарий, чтобы отдать его ID во фронтенд
                 root_comment = comment.get_root()
-                
-                # Рендерим HTML для нового ответа
                 html = render_to_string('blog/includes/single_comment.html', {'comment': comment}, request=request)
-                # Отдаем ID корневого комментария как parent_id
                 return JsonResponse({'status': 'success', 'html': html, 'parent_id': root_comment.id})
                 
             return redirect('blog:post_detail', post_slug=self.object.slug)
@@ -585,6 +580,9 @@ class UserLogoutView(LogoutView):
     next_page = reverse_lazy('blog:home_page')
     http_method_names = ['get', 'post']
 
+class CartView(TemplateView):
+    template_name = 'blog/includes/cart.html'
+
 @require_POST
 def post_like_toggle_view(request, post_id):
     post = get_object_or_404(Post, id=post_id)
@@ -701,10 +699,8 @@ def post_favorite_toggle_view(request, post_id):
 def comment_delete_view(request, comment_id):
     if not request.user.is_authenticated:
         return JsonResponse({'status': 'error', 'message': 'Unauthorized'}, status=401)
-    
     comment = get_object_or_404(Comment, id=comment_id)
     
-    # Проверяем, что удаляет именно автор
     if comment.author != request.user:
         return JsonResponse({'status': 'error', 'message': 'Вы не можете удалить этот комментарий'}, status=403)
     

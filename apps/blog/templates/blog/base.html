@@ -17,9 +17,7 @@
     {% block scripts %}{% endblock scripts %}
 
     <style>
-        /* =========================================
-            СТИЛИ ДЛЯ КАТЕГОРИЙ
-           ========================================= */
+    /* Стили для категорий */
         a.cool-category-link {
             text-decoration: none !important;
             padding: 6px 12px !important;
@@ -48,9 +46,7 @@
             font-weight: 600 !important;
         }
 
-        /* =========================================
-            СТИЛИ ДЛЯ ПАГИНАЦИИ (ТОЧЬ-В-ТОЧЬ КАК КАТЕГОРИИ)
-           ========================================= */
+    /* Стили для пагинации  /*
         ul.pagination {
             display: flex !important;
             justify-content: center !important;
@@ -78,14 +74,14 @@
             cursor: pointer !important;
         }
 
-        /* Наведение на пагинацию */
+    /* Наведение на пагинацию */
         ul.pagination li.page-item a.page-link:hover {
             background-color: transparent !important;
             color: #0d6efd !important;
             border-bottom: 2px solid #dee2e6 !important;
         }
 
-        /* Активная страница (убиваем синий квадрат Bootstrap) */
+    /* Активная страница */
         ul.pagination li.page-item.active span.page-link {
             background-color: transparent !important; /* Убиваем синий фон */
             color: #0d6efd !important;
@@ -94,12 +90,21 @@
             font-weight: 600 !important;
         }
 
-        /* Неактивные кнопки (Вперёд/Назад, если их нет) */
+    /* Неактивные кнопки */
         ul.pagination li.page-item.disabled span.page-link {
             color: #adb5bd !important;
             background-color: transparent !important;
             border: none !important;
             border-bottom: 2px solid transparent !important;
+        }
+    /* Стиль для анимации корзины */
+        @keyframes cartPulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.15); box-shadow: 0 0 25px rgba(13, 110, 253, 0.8); }
+            100% { transform: scale(1); }
+        }
+        .cart-pulse {
+            animation: cartPulse 0.4s ease-in-out;
         }
     </style>
 </head>
@@ -137,7 +142,6 @@
                             </a>
                         </li>
                         <li class="nav-item">
-                            <!-- ИСПРАВЛЕНО: Вернули русское слово "Пост" -->
                             <a class="nav-link d-flex align-items-center {% if request.resolver_match.url_name == 'post_add' %}active{% endif %}" href="{% url 'blog:post_add' %}">
                                 {% if request.resolver_match.url_name == 'post_add' %}
                                     {% bs_icon 'plus-square-fill' extra_classes='me-1' %}
@@ -210,14 +214,24 @@
         {% block page_content %}{% endblock page_content %}
     </main>
 
-        <!-- Контрастный футер с принудительным центрированием текста -->
+        <!-- Контрастный футер -->
     <footer class="bg-dark py-3 mt-auto w-100 border-top border-secondary border-opacity-25">
         <div class="container text-center">
             <p class="mb-0 text-white-50 small">&copy; Все права защищены 2026</p>
         </div>
     </footer>
 
+    <!-- Плавающая корзина -->
+    {% if request.resolver_match.url_name == 'home_page' %}
+    <a href="{% url 'blog:cart_view' %}" id="floating-cart-btn" class="btn rounded-circle shadow-lg position-fixed d-none align-items-center justify-content-center" style="bottom: 90px; right: 30px; width: 65px; height: 65px; z-index: 1050; background-color: #0d6efd; color: white; border: none; transition: transform 0.2s;">
+        {% bs_icon 'cart3' size='32px' %}
+        <span id="cart-badge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger border border-light" style="font-size: 0.85rem; padding: 0.35em 0.5em;">
+            0
+        </span>
+    </a>
+    {% endif %}
 
+    
 
     <button id="scrollToTopBtn" class="scroll-to-top disabled">
         {% bs_icon 'arrow-up' size='25px' %}
@@ -226,6 +240,7 @@
     <script src="{% static 'js/infinite-scroll.js' %}?v=1001"></script>
     <script src="{% static 'js/base.js' %}"></script>
     <script src="{% static 'js/format-dates.js' %}?v=1001"></script>
+    <script src="{% static 'js/cart.js' %}"></script>
     
     <!-- Скрипт для выпадающего меню -->
     <script>
@@ -252,12 +267,11 @@
     </div>
     {% endif %}
 
-    <!-- Универсальный скрипт для сердечек в карточках (работает даже с бесконечным скроллом) -->
+    <!-- Скрипт для сердечек в карточках  -->
     <script>
         document.addEventListener('click', function(e) {
-            // Ищем кнопку, на которую кликнули
             const btn = e.target.closest('.favorite-post-btn');
-            if (!btn) return; // Если кликнули не по кнопке, ничего не делаем
+            if (!btn) return;
 
             e.preventDefault();
             const postId = btn.getAttribute('data-post-id');
@@ -272,7 +286,7 @@
             })
             .then(response => {
                 if (response.status === 401) {
-                    window.location.href = '/login/'; // Если гость - на логин
+                    window.location.href = '/login/';
                     throw new Error('Unauthorized');
                 }
                 return response.json();

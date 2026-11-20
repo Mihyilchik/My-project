@@ -1,0 +1,45 @@
+{% extends "blog/base.html" %}
+{% load static %}
+{% load bootstrap_icons %}
+
+{% block page_title %}Корзина{% endblock page_title %}
+
+{% block page_content %}
+<div class="container my-5">
+    <h2 class="mb-4 fw-bold">Корзина</h2>
+    
+    <div class="row">
+        <!-- Товары -->
+        <div class="col-md-8">
+            <div id="cart-items-container" class="card shadow-sm border-0 p-3 bg-white rounded-3">
+                <!-- Сюда JS вставляет товары -->
+            </div>
+            
+            <div id="empty-cart-message" class="alert alert-light border text-center py-5 text-muted" style="display: none;">
+                {% bs_icon 'cart-x' size='32px' extra_classes='mb-2 text-secondary' %}<br>
+                Ваша корзина пока пуста.
+            </div>
+        </div>
+
+        <!-- Итог-->
+        <div class="col-md-4 mt-4 mt-md-0">
+            <div class="card shadow-sm border-0 p-4 bg-white rounded-3 sticky-top" style="top: 20px;">
+                <h4 class="fw-bold mb-4">Ваш заказ</h4>
+                
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted">Выбрано товаров:</span>
+                    <span id="selected-count" class="fw-bold">0</span>
+                </div>
+                <div class="d-flex justify-content-between mb-4">
+                    <span class="h5 mb-0 fw-bold">Итого:</span>
+                    <span id="cart-total" class="h5 mb-0 fw-bold text-success">0 руб.</span>
+                </div>
+
+                <button id="checkout-btn" class="btn btn-success btn-lg w-100 rounded-3 fw-bold" disabled>
+                    Купить
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock page_content %}

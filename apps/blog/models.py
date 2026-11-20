@@ -253,14 +253,12 @@ class Comment(models.Model):
 
     def get_all_descendants(self):
         descendants = []
-        # Идем по дереву вглубь и собираем всех
         for reply in self.replies.all().order_by('created_at'):
             descendants.append(reply)
             descendants.extend(reply.get_all_descendants())
         return descendants
 
     def get_root(self):
-        # Возвращает самый первый (корневой) комментарий в цепочке
         if self.parent:
             return self.parent.get_root()
         return self

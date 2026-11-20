@@ -1,30 +1,19 @@
 class CommentManager {
     constructor() {
-        // Получаем CSRF-токен из формы на странице
         this.csrfTokenElement = document.querySelector('[name=csrfmiddlewaretoken]');
         this.csrfToken = this.csrfTokenElement ? this.csrfTokenElement.value : '';
-        
-        // При создании класса сразу запускаем инициализацию
         this.init();
     }
 
-    // Метод инициализации всех обработчиков
     init() {
-        // Форматируем кнопки ответов при загрузке страницы
         document.querySelectorAll('.replies-block').forEach(block => {
             this.formatReplyButtons(block);
         });
-
-        // Обработчик кнопки "Избранное"
         const favoriteBtn = document.getElementById('favorite-post-btn');
         if (favoriteBtn) {
             favoriteBtn.addEventListener('click', (e) => this.handleFavoriteClick(e, favoriteBtn));
         }
-
-        // Если нет CSRF токена, значит пользователь не авторизован, дальше логику не грузим
         if (!this.csrfTokenElement) return; 
-
-        // Обработчик основной формы комментария
         const mainForm = document.getElementById('main-comment-form');
         if (mainForm) {
             mainForm.addEventListener('submit', (e) => {
@@ -32,12 +21,9 @@ class CommentManager {
                 this.submitComment(mainForm, true);
             });
         }
-
-        // Делегирование событий для всех динамических элементов
         document.body.addEventListener('click', (e) => this.handleDocumentClick(e));
     }
 
-    // Вспомогательный метод для склонения слова "ответ"
     getReplyWord(n) {
         const mod10 = n % 10;
         const mod100 = n % 100;
@@ -47,7 +33,6 @@ class CommentManager {
         return 'ответов';
     }
 
-    // Метод для обновления текста на кнопках "Посмотреть N ответов"
     formatReplyButtons(block) {
         const list = block.querySelector('.replies-list');
         const viewBtn = block.querySelector('.view-replies-btn');
@@ -80,7 +65,6 @@ class CommentManager {
         }
     }
 
-    // Обработчик кнопки "В избранное"
     handleFavoriteClick(e, btn) {
         e.preventDefault();
         const url = btn.getAttribute('data-url');
@@ -120,36 +104,29 @@ class CommentManager {
         .catch(error => { if (error.message !== 'Unauthorized') console.error(error); });
     }
 
-    // Главный обработчик кликов (Делегирование)
     handleDocumentClick(e) {
-        // 1. Клик по "Посмотреть N ответов"
         const viewBtn = e.target.closest('.view-replies-btn');
         if (viewBtn) return this.handleViewReplies(viewBtn);
 
-        // 2. Клик по "Посмотреть ещё N ответов"
         const loadMoreBtn = e.target.closest('.load-more-replies-btn');
         if (loadMoreBtn) return this.handleLoadMoreReplies(loadMoreBtn);
 
-        // 3. Клик по "Скрыть"
         const hideBtn = e.target.closest('.hide-replies-btn');
         if (hideBtn) return this.handleHideReplies(hideBtn);
 
-        // 4. Клик по "Ответить"
         if (e.target.classList.contains('reply-btn')) {
             return this.handleReplyClick(e.target);
         }
 
-        // 5. Клик по "Удалить комментарий"
         const deleteBtn = e.target.closest('.delete-comment-btn');
         if (deleteBtn) return this.handleDeleteComment(deleteBtn);
 
-        // 6. Клик по "Отмена" формы ответа
         if (e.target.classList.contains('cancel-reply-btn')) {
             return this.handleCancelReply(e.target);
         }
     }
 
-    // --- Отдельные методы для каждого действия ---
+    // --- Отдельные методы ---
 
     handleViewReplies(viewBtn) {
         const block = document.getElementById(`replies-block-${viewBtn.dataset.commentId}`);
@@ -211,7 +188,6 @@ class CommentManager {
         container.innerHTML = formHtml;
         container.classList.remove('d-none');
 
-        // Вешаем обработчик на созданную форму ответа
         container.querySelector('form').addEventListener('submit', (ev) => {
             ev.preventDefault();
             this.submitComment(ev.target, false);
@@ -254,7 +230,6 @@ class CommentManager {
         container.classList.add('d-none');
     }
 
-    // Отправка комментария (работает и для главной формы, и для ответов)
     submitComment(form, isMainForm) {
         const formData = new FormData(form);
         if (isMainForm) formData.delete('parent');
@@ -281,7 +256,7 @@ class CommentManager {
                 return;
             }
 
-            // ==== Ответ на комментарий ====
+            // --- Ответ на комментарий ---
             const parentId = data.parent_id;
             const block = document.getElementById(`replies-block-${parentId}`);
             const wrapper = block.querySelector('.replies-wrapper');
@@ -306,8 +281,6 @@ class CommentManager {
         .catch(err => console.error('Error:', err));
     }
 }
-
-// Запускаем наш класс после загрузки страницы
 document.addEventListener('DOMContentLoaded', () => {
     new CommentManager();
 });

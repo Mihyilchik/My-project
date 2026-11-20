@@ -1,7 +1,7 @@
 {% load bootstrap_icons %}
 <div class="p-4 mb-4 border rounded-3 bg-white shadow-sm text-dark position-relative">
     
-    <!-- Верхняя панель: статусы и метки (в один ряд) -->
+    <!-- статусы и метки -->
     <div class="d-flex flex-wrap gap-2 mb-3 align-items-center">
         {% if request.user == post.author and request.resolver_match.url_name != 'profile' %}
             <span class="badge rounded-pill bg-secondary bg-opacity-10 text-secondary border border-secondary border-opacity-25 py-1.5 px-2.5 small">
@@ -10,7 +10,7 @@
             </span>
         {% endif %}
 
-        <!-- Кнопка избранного для поста -->
+        <!-- Кнопка избранного -->
         {% if request.user != post.author %}
         <button type="button" class="btn btn-link text-decoration-none p-0 favorite-post-btn position-absolute top-0 end-0 m-3" data-post-id="{{ post.id }}" title="Добавить в избранное" style="z-index: 10;">
             {% if user in post.favorited_by.all %}
@@ -22,7 +22,7 @@
         {% endif %}
         
 
-        <!-- Умеренная зеленая плашка вместо ядовито-синей -->
+        <!-- зеленая плашка -->
         {% if request.user in post.viewed_by_users.all %}
             <span class="badge rounded-pill bg-success bg-opacity-10 text-success border border-success border-opacity-25 py-1.5 px-2.5 small">
                 {% bs_icon 'check-circle-fill' extra_classes='me-1' %}
@@ -31,13 +31,13 @@
         {% endif %}
     </div>
 
-        <!-- Чистое название поста с жестким ограничением длины -->
+        <!-- название поста с ограничением длины -->
     <h2 class="h3 mb-3 fw-bold text-dark text-break">
         {{ post.title|truncatechars:60 }}
     </h2>
 
 
-    <!-- Категория и теги в одну строку, чтобы сэкономить место -->
+    <!-- Категория и теги -->
     <div class="d-flex flex-wrap align-items-center gap-3 mb-3 text-muted small">
         <div>
             <span class="text-secondary">Категория:</span> 
@@ -64,7 +64,7 @@
         
     </div>
 
-    <!-- Текст поста (тоже без лишних префиксов) -->
+    <!-- Текст поста -->
     <p class="text-secondary mb-3" style="line-height: 1.6;">
         {{ post.text|truncatechars:1000 }}
     </p>
@@ -75,7 +75,7 @@
         </div>
     {% endif %}
 
-    <!-- Нижняя панель: даты слева, кнопка «Подробнее» справа -->
+    <!-- даты и кнопка Подробнее -->
     <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-end gap-3 mt-3 pt-3 border-top text-muted" style="font-size: 85%;">
         <div>
             {% if is_profile %}

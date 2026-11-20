@@ -9,8 +9,8 @@ from django.shortcuts import redirect
 from django.urls import reverse_lazy
 from django.views.generic import CreateView, DetailView, UpdateView
 from django.views.generic.list import MultipleObjectMixin
-from django.template.loader import render_to_string # ВАЖНО
-from django.http import JsonResponse # ВАЖНО
+from django.template.loader import render_to_string
+from django.http import JsonResponse
 
 from apps.users.forms import CustomAuthenticationForm, ProfileSettingsForm
 from .models import Profile
@@ -47,7 +47,7 @@ class LogoutView(BaseLogoutView):
     next_page = reverse_lazy('blog:home_page')
 
 
-class ProfileView(DetailView): # Убрали MultipleObjectMixin
+class ProfileView(DetailView):
     model = User
     slug_url_kwarg = 'username'
     slug_field = 'username'
@@ -55,7 +55,6 @@ class ProfileView(DetailView): # Убрали MultipleObjectMixin
     context_object_name = 'user'
 
     def get_queryset(self):
-        # Оптимизация: подтягиваем связанные данные одним запросом
         return super().get_queryset().prefetch_related(
             'posts__tags', 
             'posts__category', 
@@ -64,30 +63,22 @@ class ProfileView(DetailView): # Убрали MultipleObjectMixin
         )
 
     def get_context_data(self, **kwargs):
-        # Устанавливаем object_list, чтобы избежать ошибки
         self.object_list = self.get_queryset() 
         
         user = self.object
         context = super().get_context_data(**kwargs)
-        
-        # Определяем активную вкладку из URL (по умолчанию - товары)
         active_tab = self.request.GET.get('tab', 'products')
-        
-        # Пагинация для постов
         posts_list = user.posts.all()
         page_number = self.request.GET.get('page', 1)
-        posts_paginator = Paginator(posts_list, 3) # 3 поста на страницу
+        posts_paginator = Paginator(posts_list, 3)
         context['posts_page_obj'] = posts_paginator.get_page(page_number)
         context['posts'] = context['posts_page_obj']
-        
-        # Пагинация для товаров
         products_list = user.products.all()
         p_page = self.request.GET.get('products_page', 1)
-        products_paginator = Paginator(products_list, 6) # 6 товаров на страницу
+        products_paginator = Paginator(products_list, 6)
         context['products_page_obj'] = products_paginator.get_page(p_page)
         context['products'] = context['products_page_obj']
         
-        # Настройки отображения
         if hasattr(user, 'profile'):
             context['profile_products_nav'] = user.profile.profile_products_nav
             context['profile_posts_nav'] = user.profile.profile_posts_nav
@@ -132,7 +123,6 @@ class SettingsView(LoginRequiredMixin, UpdateView):
     success_url = reverse_lazy('users:settings')
 
     def get_object(self, queryset=None):
-        # Автоматически находим профиль вошедшего пользователя, либо создаем, если его нет
         profile, created = Profile.objects.get_or_create(user=self.request.user)
         return profile
 
@@ -151,8 +141,7 @@ class SettingsView(LoginRequiredMixin, UpdateView):
 
     def post(self, request, *args, **kwargs):
         self.object = self.get_object()
-        
-        # Обработка формы смены пароля
+
         if 'change_password' in request.POST:
             password_form = PasswordChangeForm(user=request.user, data=request.POST)
             if password_form.is_valid():
@@ -163,8 +152,6 @@ class SettingsView(LoginRequiredMixin, UpdateView):
             else:
                 form = self.get_form()
                 return self.render_to_response(self.get_context_data(form=form, password_form=password_form))
-        
-        # Обработка стандартной формы изменения профиля и скролла
         form = self.get_form()
         if form.is_valid():
             messages.success(request, 'Настройки успешно сохранены!')

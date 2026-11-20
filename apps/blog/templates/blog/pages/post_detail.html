@@ -13,7 +13,7 @@
 
 {% block styles %}
 <style>
-/* ===== Ховер для автора (ссылка на профиль) ===== */
+/*  Ховер для ссылки на профиль */
     .hover-primary {
         transition: color 0.15s ease;
     }
@@ -23,7 +23,7 @@
         text-underline-offset: 3px;
     }
 
-    /* ===== Ховер для кнопки "В избранное" ===== */
+/* Ховер для кнопки В избранное */
     .btn-favorite-outline:hover {
         background-color: #dc3545 !important;
         border-color: #dc3545 !important;
@@ -33,7 +33,7 @@
         fill: white !important;
     }
 
-/* ===== Кнопки реакций ===== */
+/* Кнопки реакций */
     .reaction-btn {
         display: inline-flex;
         align-items: center;
@@ -52,7 +52,7 @@
         background-color: #e9ecef;
     }
 
-/* ===== Подписи для категории и тегов ===== */
+/* Подписи для категории и тегов */
     .meta-label {
         color: #6c757d;
         font-weight: 600;
@@ -61,7 +61,7 @@
         letter-spacing: 0.5px;
     }
 
-/* ===== Теги: полупрозрачные + ховер ===== */
+/* Полупрозрачные теги + ховер */
     .custom-tag {
         opacity: 0.7;
         transition: all 0.2s ease;
@@ -90,7 +90,7 @@
         }
     }
 
-/* ===== Текст поста шире шапки ===== */
+/*  Текст поста шире шапки  */
     @media (min-width: 992px) {
         .post-content-wide {
             margin-left: -100px;
@@ -103,13 +103,12 @@
             margin-right: -140px;
         }
     }
- /* ===== Сдвиг кнопки "Назад" влево ===== */
-    /* По умолчанию (для мобильных) кнопка стоит над заголовком */
+/*  Сдвиг кнопки Назад  */
     .back-btn-wrapper {
         margin-bottom: 1rem;
     }
 
-    /* Для средних экранов (планшеты и небольшие ноутбуки) */
+/* Для средних экранов */
     @media (min-width: 992px) {
         .back-btn-wrapper {
             position: absolute;
@@ -120,14 +119,14 @@
         }
     }
     
-    /* Для широких экранов (большие мониторы) */
+/* Для широких экранов */
     @media (min-width: 1400px) {
         .back-btn-wrapper {
             left: -300px;
         }
     }
     
-/* ===== стиль для комментариев ===== */
+/* стиль для комментариев */
     html {
         scroll-behavior: smooth;
     }
@@ -187,7 +186,7 @@
         
     </div>
 
-    <!-- Мета-информация: Автор и Просмотры -->
+    <!-- Информация Автор и Просмотры -->
     <div class="d-flex flex-wrap align-items-center gap-3 mb-3 text-muted">
         <div class="d-flex align-items-center gap-2">
             {% bs_icon 'person-circle' size='20px' %}
@@ -203,7 +202,7 @@
         </div>
     </div>
 
-    <!-- Категория и Теги (с подписями) -->
+    <!-- Категория и Теги -->
     <div class="d-flex flex-wrap align-items-center gap-2 mb-4 pb-3 border-bottom">
 
         <span class="meta-label">Категория:</span>
@@ -229,13 +228,13 @@
         {% endif %}
     </div>
 
-    <!-- БЛОК РЕАКЦИЙ (Над текстом) -->
+    <!-- БЛОК РЕАКЦИЙ -->
     <div id="postReactions"
         data-is-authenticated="{% if request.user.is_authenticated %}true{% else %}false{% endif %}"
         data-login-url="{% url 'users:login' %}"
         class="d-flex flex-wrap align-items-center gap-2 mb-4">
 
-        <!-- Лайк и Дизлайк (Слева) -->
+        <!-- Лайк и Дизлайк -->
         <button id="likeBtn"
                 class="reaction-btn {% if is_liked %}btn-success text-white border-success{% else %}btn-light{% endif %}"
                 {% if request.user == post.author %}disabled{% endif %}
@@ -252,7 +251,7 @@
             <span id="dislikesCount">{{ post.dislikes_count }}</span>
         </button>
 
-        <!-- Избранное (Справа) -->
+        <!-- Избранное -->
         {% if request.user != post.author %}
         <div class="ms-auto">
             <button id="favorite-post-btn"

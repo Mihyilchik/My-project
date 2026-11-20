@@ -13,7 +13,7 @@
 
 {% block page_content %}
 <div class="container mt-4">
-    <!-- СТИЛЬНЫЙ ЗАГОЛОВОК ПРОФИЛЯ -->
+    <!-- Заголовок профиля -->
     <div class="pb-2 mb-4 border-bottom">
         <h2 class="text-secondary fw-normal m-0" style="font-size: 1.85rem;">
             Профиль пользователя <span class="text-dark fw-bold" style="letter-spacing: -0.5px;">{{ user.username }}</span>
@@ -23,7 +23,7 @@
         </div>
     </div>
 
-    <!-- НАСТРОЕННЫЕ ВКЛАДКИ С РАЗНЫМИ ЦВЕТАМИ -->
+    <!-- Вкладки -->
     <ul class="nav nav-tabs mb-4 border-bottom-0" id="profileTabs" role="tablist">
         <li class="nav-item" role="presentation">
             <button class="nav-link active px-4 py-2 btn-tab-custom tab-products" id="products-tab" data-bs-toggle="tab" data-bs-target="#products-content" type="button" role="tab" aria-controls="products-content" aria-selected="true">
@@ -37,19 +37,18 @@
         </li>
     </ul>
 
-            <!-- СОДЕРЖИМОЕ ВКЛАДОК -->
+            <!-- Содержимое вкладок -->
     <div class="tab-content bg-white p-2" id="profileTabsContent">
         
-        <!-- Вкладка ТОВАРОВ -->
+        <!-- Вкладка товары -->
         <div class="tab-pane fade show active" id="products-content" role="tabpanel" aria-labelledby="products-tab">
             
-            <!-- Контейнер существует всегда, JS будет добавлять новые элементы сюда -->
+            <!-- Контейнер -->
             <div class="row row-cols-1 row-cols-md-3 g-4 products-container">
-                <!-- Подключаем наш новый партиал с карточками товаров -->
                 {% include 'users/includes/profile_product_cards.html' %}
             </div>
             
-            <!-- Блок навигации для ТОВАРОВ (вынесен ИЗ контейнера) -->
+            <!-- Блок навигации для товаров -->
             {% if profile_products_nav == 'infinite' and products_page_obj.has_next %}
                 <div class="loading text-center my-4" 
                     data-type="products" 
@@ -59,7 +58,6 @@
                     </div>
                 </div>
             {% elif profile_products_nav == 'buttons' and products_page_obj.has_other_pages %}
-                <!-- ПАГИНАЦИЯ (Кнопки) для товаров -->
                 <nav aria-label="Навигация по товарам" class="mt-4">
                     <ul class="pagination justify-content-center">
                         {% if products_page_obj.has_previous %}
@@ -88,16 +86,13 @@
             {% endif %}
         </div>
 
-        <!-- Вкладка ПОСТОВ -->
+        <!-- Вкладка постов -->
         <div class="tab-pane fade" id="posts-content" role="tabpanel" aria-labelledby="posts-tab">
-            
-            <!-- Контейнер существует всегда, JS будет добавлять новые элементы сюда -->
             <div class="row g-4 posts-container">
-                <!-- Подключаем наш новый партиал с карточками постов -->
                 {% include 'users/includes/profile_post_cards.html' %}
             </div>
             
-            <!-- Блок навигации для ПОСТОВ (вынесен ИЗ контейнера) -->
+            <!-- Блок навигации постов -->
             {% if profile_posts_nav == 'infinite' and posts_page_obj.has_next %}
                 <div class="loading text-center my-4" 
                     data-type="posts" 
@@ -107,7 +102,7 @@
                     </div>
                 </div>
             {% elif profile_posts_nav == 'buttons' and posts_page_obj.has_other_pages %}
-                <!-- ПАГИНАЦИЯ (Кнопки) для постов -->
+                <!-- Пагинация для постов -->
                 <nav aria-label="Навигация по постам" class="mt-4">
                     <ul class="pagination justify-content-center">
                         {% if posts_page_obj.has_previous %}
@@ -138,9 +133,9 @@
 
     </div>
 
-<!-- ИНДИВИДУАЛЬНЫЕ ЦВЕТОВЫЕ СТИЛИ ДЛЯ ВКЛАДОК -->
+<!-- Стили вкладок -->
 <style>
-    /* Базовая неактивная вкладка */
+/* Базовая неактивная вкладка */
     .btn-tab-custom {
         color: #5c636a !important;
         background-color: #f1f3f5 !important;
@@ -154,7 +149,7 @@
         transition: all 0.15s ease-in-out;
     }
     
-    /* Состояние активной вкладки (общее) */
+/* Состояние активной вкладки */
     .btn-tab-custom.active {
         color: #1a1a1a !important;
         background-color: #ffffff !important;
@@ -162,7 +157,7 @@
         font-weight: 600 !important;
     }
 
-    /* ЗЕЛЕНЫЙ АКЦЕНТ ДЛЯ ТОВАРОВ */
+/* Для товаров */
     .tab-products.active {
         border-top: 3px solid #198754 !important;
     }
@@ -170,7 +165,7 @@
         border-top-color: #a3cfbb !important;
     }
     
-    /* СИНИЙ АКЦЕНТ ДЛЯ ПОСТОВ */
+/* Для постов */
     .tab-posts.active {
         border-top: 3px solid #0d6efd !important;
     }
@@ -178,7 +173,7 @@
         border-top-color: #9ec5fe !important;
     }
     
-    /* Общий ховер на фон */
+/* Общий ховер */
     .btn-tab-custom:hover:not(.active) {
         background-color: #e9ecef !important;
         color: #212529 !important;

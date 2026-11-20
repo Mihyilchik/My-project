@@ -29,22 +29,22 @@ class ProfileSettingsForm(forms.ModelForm):
     
     profile_products_nav = forms.ChoiceField(
         choices=Profile.PAGINATION_CHOICES,
-        label='Товары в моём профиле:', # <--- Уточняем
+        label='Товары в моём профиле:',
         widget=forms.Select(attrs={'class': 'form-select'})
     )
     profile_posts_nav = forms.ChoiceField(
         choices=Profile.PAGINATION_CHOICES,
-        label='Посты в моём профиле:', # <--- Уточняем
+        label='Посты в моём профиле:',
         widget=forms.Select(attrs={'class': 'form-select'})
     )
     site_products_nav = forms.ChoiceField(
         choices=Profile.PAGINATION_CHOICES,
-        label='Товары на главной странице:', # <--- Уточняем
+        label='Товары на главной странице:',
         widget=forms.Select(attrs={'class': 'form-select'})
     )
     site_posts_nav = forms.ChoiceField(
         choices=Profile.PAGINATION_CHOICES,
-        label='Посты на странице постов:', # <--- Уточняем
+        label='Посты на странице постов:',
         widget=forms.Select(attrs={'class': 'form-select'})
     )
     site_comments_nav = forms.ChoiceField(

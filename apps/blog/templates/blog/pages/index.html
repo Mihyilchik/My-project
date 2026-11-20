@@ -94,7 +94,7 @@
 <script>
 document.addEventListener('click', function(e) {
     const button = e.target.closest('.favorite-btn');
-    if (!button) return; // Если клик был не по кнопке избранного, ничего не делаем
+    if (!button) return;
 
     e.preventDefault();
     e.stopPropagation(); // Изолирует клик, чтобы не переходить по ссылке на картинке
