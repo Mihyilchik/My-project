@@ -390,6 +390,12 @@ class PostDetailView(DetailView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['comment_form'] = CommentForm()
+        if self.request.user.is_authenticated:
+            context['is_liked'] = self.object.liked_by_users.filter(id=self.request.user.id).exists()
+            context['is_disliked'] = self.object.disliked_by_users.filter(id=self.request.user.id).exists()
+        else:
+            context['is_liked'] = False
+            context['is_disliked'] = False
         comments_list = self.object.comments.filter(parent__isnull=True).select_related('author')
         
         for comment in comments_list:

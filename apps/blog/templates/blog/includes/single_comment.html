@@ -20,10 +20,12 @@
             </div>
 
             <!-- Цитата -->
-            <a href="#comment-{{ comment.parent.id }}" class="reply-context" title="Перейти к комментарию">
-                <span class="context-author">@{{ comment.parent.author.username }}:</span> 
-                {{ comment.parent.text }}
-            </a>
+            {% if comment.parent.parent %}
+                <a href="#comment-{{ comment.parent.id }}" class="reply-context" title="Перейти к комментарию">
+                    <span class="context-author">@{{ comment.parent.author.username }}:</span> 
+                    {{ comment.parent.text }}
+                </a>
+            {% endif %}
 
             <p class="mb-1 text-dark" style="font-size: 0.9rem; line-height: 1.4; word-break: break-word;">
                 {{ comment.text|linebreaksbr }}

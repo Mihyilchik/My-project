@@ -141,7 +141,7 @@
     .reply-context {
         display: block;
         background-color: #f8f9fa;
-        border-left: 3px solid #adb5bd; /* Был синий, стал серый */
+        border-left: 3px solid #adb5bd;
         padding: 4px 10px;
         border-radius: 4px;
         font-size: 0.85rem;
@@ -157,12 +157,30 @@
     .reply-context:hover {
         background-color: #e9ecef;
         color: #495057;
-        border-left-color: #6c757d; /* Темно-серый при наведении */
+        border-left-color: #6c757d;
     }
 
     .reply-context .context-author {
         font-weight: 600;
         color: #495057;
+    }
+/* Заливка для активных кнопок реакций */
+    .reaction-btn.btn-success {
+        background-color: #198754 !important; 
+        color: #ffffff !important; 
+        border-color: #198754 !important;
+    }
+
+    .reaction-btn.btn-danger {
+        background-color: #dc3545 !important;
+        color: #ffffff !important;
+        border-color: #dc3545 !important;
+    }
+
+/*Иконки внутри кнопок */
+    .reaction-btn.btn-success svg,
+    .reaction-btn.btn-danger svg {
+        fill: #ffffff !important;
     }
 </style>
 {% endblock styles %}
@@ -327,14 +345,14 @@
             <!-- Блок управления загрузкой -->
         <div class="text-center my-4">
             {% if comments_nav_mode == 'infinite' %}
-                <!-- РЕЖИМ СКРОЛЛА (Спиннер) -->
+                <!--Режим скрола -->
                 <div class="loading" 
                         data-type="comments" 
                         data-next-url="{% if page_obj.has_next %}?page={{ page_obj.next_page_number }}{% endif %}">
                     <div class="spinner-border text-primary" role="status"></div>
                 </div>
             {% else %}
-                <!-- РЕЖИМ КНОПКИ (Загрузить еще) -->
+                <!-- режим кнопки, загрузить еще -->
                 {% if page_obj.has_next %}
                     <button class="btn btn-primary load-more-btn" 
                             data-type="comments" 
@@ -352,7 +370,7 @@
         {% endif %}
         
     </div>
-    <!-- МОДАЛКА АВТОРИЗАЦИИ -->
+    <!-- Модалка авторизации -->
     <div class="modal fade" id="authModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 shadow">
