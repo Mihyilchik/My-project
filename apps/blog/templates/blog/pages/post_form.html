@@ -17,38 +17,103 @@
         font-weight: 500 !important;
     }
     select {
-            color: #212529;
-        }
-        select:has(option:first-child:checked) {
-            color: #6c757d;
-        }
-        select option {
-            color: #212529;
-        }
-        select option:first-child {
-            color: #6c757d;
-        }
+        color: #212529;
+    }
+    select:has(option:first-child:checked) {
+        color: #6c757d;
+    }
+    select option {
+        color: #212529;
+    }
+    select option:first-child {
+        color: #6c757d;
+    }
+    
+/* Стили полей ввода */
+    .post-form input[type="text"],
+    .post-form input[type="email"],
+    .post-form input[type="file"],
+    .post-form textarea,
+    .post-form select {
+        display: block;
+        width: 100%;
+        padding: 0.5rem 0.75rem;
+        font-size: 1rem;
+        font-weight: 400;
+        line-height: 1.5;
+        color: #212529;
+        background-color: #fff;
+        background-clip: padding-box;
+        border: 1px solid #ced4da;
+        border-radius: 0.5rem;
+        transition: border-color .15s ease-in-out, box-shadow .15s ease-in-out;
+    }
+
+/* Эффект при клике на поля ввода */
+    .post-form input:focus, 
+    .post-form textarea:focus, 
+    .post-form select:focus {
+        border-color: #86b7fe;
+        outline: 0;
+        box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+    }
+
+/* Стили кнопки отправить на модерацию */
+    .btn-submit-custom {
+        font-weight: 600;
+        font-size: 1.1rem;
+        letter-spacing: 0.5px;
+        padding: 12px;
+        border-radius: 0.5rem;
+        background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%);
+        border: none;
+        box-shadow: 0 4px 6px rgba(13, 110, 253, 0.2);
+        transition: all 0.3s ease;
+    }
+
+/* Эффект при наведении на кнопку */
+    .btn-submit-custom:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 12px rgba(13, 110, 253, 0.4);
+        background: linear-gradient(135deg, #0b5ed7 0%, #084298 100%);
+    }
 </style>
 {% endblock styles %}
 
 {% block page_content %}
-    <h1>{{ h1 }}</h1>
+<div class="container my-5">
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-8 col-lg-6">
+            
+            <!-- Прямоугольник по центру -->
+            <div class="card shadow-sm border-0 rounded-4 p-4 p-md-5">
+                
+                <h2 class="text-center mb-4 fw-bold">{{ h1 }}</h2>
 
-    <form method="POST" enctype="multipart/form-data" novalidate>
-        {% csrf_token %}
-        
-        {% for field in form %}
-            <div>
-                {% if field.name == 'image' %}
-                    <label for="{{ field.id_for_label }}">Поделитесь фото:</label>
-                {% else %}
-                    {{ field.label_tag }}
-                {% endif %}
-                {{ field }}
-                {{ field.errors }}
+                <form method="POST" enctype="multipart/form-data" novalidate class="post-form">
+                    {% csrf_token %}
+                    
+                    {% for field in form %}
+                        <div class="mb-3">
+                            {% if field.name == 'image' %}
+                                <label for="{{ field.id_for_label }}" class="form-label fw-semibold mb-2">Поделитесь фото:</label>
+                            {% else %}
+                                <label for="{{ field.id_for_label }}" class="form-label fw-semibold mb-2">{{ field.label }}</label>
+                            {% endif %}
+                            
+                            {{ field }}
+                            {{ field.errors }}
+                        </div>
+                    {% endfor %}
+
+                    <!-- Кнопка без иконки -->
+                    <button type="submit" class="btn btn-primary w-100 mt-4 btn-submit-custom">
+                        {{ submit_button_text }}
+                    </button>
+                </form>
+
             </div>
-        {% endfor %}
-
-        <button type="submit">{{ submit_button_text }}</button>
-    </form>
+        </div>
+    </div>
+</div>
 {% endblock page_content %}
