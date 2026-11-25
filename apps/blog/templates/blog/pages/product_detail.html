@@ -1,9 +1,14 @@
 {% extends "blog/base.html" %}
 {% load bootstrap_icons %}
+{% load static %}
 
 {% block page_title %}
     CryBloga | {{ product.title }}
 {% endblock page_title %}
+
+{% block scripts %}
+    <script src="{% static "js/gallery.js" %}" type="module" defer></script>
+{% endblock scripts %}
 
 {% block page_content %}
 <div class="container my-4">
@@ -15,134 +20,167 @@
     </div>
 
     <div class="row g-4">
-        <!-- Изображение товара -->
-        <div class="col-md-6 col-lg-5">
-            <div class="card border-0 shadow-sm overflow-hidden text-center p-3 bg-white rounded-3">
-                {% if product.image %}
-                    <img src="{{ product.image.url }}" alt="{{ product.title }}" class="img-fluid rounded-3" style="max-height: 450px; object-fit: contain;">
-                {% else %}
-                    <div class="d-flex align-items-center justify-content-center bg-light text-muted rounded-3" style="height: 350px;">
-                        {% bs_icon 'image' extra_classes='fs-1 text-secondary' %}
-                    </div>
-                {% endif %}
-            </div>
-        </div>
+    <!-- Изображение товара -->
+    <div class="col-md-6 col-lg-5">
+        <div class="card border-0 shadow-sm p-3 bg-white rounded-3 text-center">
+            {% if product.images.all %}
+                <div class="dynamic-gallery" data-images='[
+                    {% for img in product.images.all %}"{{ img.image.url }}"{% if not forloop.last %},{% endif %}{% endfor %}
+                ]'>
+                    <div class="position-relative mb-3">
+                        <img class="gallery-main-img img-fluid rounded-3 w-100"
+                                src="{{ product.images.first.image.url }}"
+                                style="height: 350px; object-fit: contain;"
+                                alt="{{ product.title }}">
 
-        <!-- Название, избранное, описание -->
-        <div class="col-md-6 col-lg-7 d-flex flex-column justify-content-between">
-            <div>
-                <!-- Название и блок кнопок -->
-                <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-2">
-                    <h1 class="h2 fw-bold text-dark mb-0">{{ product.title }}</h1>
-                    
-                    <div class="d-flex align-items-center gap-2">
-                        {% if request.user in product.viewed_by_users.all %}
-                            <span class="badge bg-light text-secondary border px-2 py-1.5 align-middle small" style="font-size: 0.8rem;">
-                                {% bs_icon 'check2' extra_classes='me-1 text-success' %} Вы просматривали
-                            </span>
-                        {% endif %}
+                        <div class="gallery-counter position-absolute top-0 end-0 bg-dark bg-opacity-50 text-white px-2 py-1 rounded-2 m-2 small">
+                            <span class="gallery-current">1</span>/<span class="gallery-total">{{ product.images.all|length }}</span>
+                        </div>
 
-                        <!-- Кнопка избранного -->
-                        <button id="favorite-btn" 
-                                data-url="{% url 'blog:product_favorite_toggle' product.id %}"
-                                class="btn {% if request.user in product.favorited_by.all %}btn-danger{% else %}btn-outline-secondary{% endif %} d-inline-flex align-items-center shadow-sm px-3 py-1.5 transition-all">
-                            <span id="favorite-icon" class="me-1 d-flex align-items-center">
-                                {% if request.user in product.favorited_by.all %}
-                                    {% bs_icon 'heart-fill' %}
-                                {% else %}
-                                    {% bs_icon 'heart' %}
-                                {% endif %}
-                            </span>
-                            <span id="favorite-text" class="small fw-semibold">
-                                {% if request.user in product.favorited_by.all %}В избранном{% else %}В избранное{% endif %}
-                            </span>
-                        </button>
-
-                        <!-- Кнопка избранного-->
-                        {% if product.owner != request.user %}
-                            <button class="btn add-to-cart-btn d-inline-flex align-items-center shadow-sm px-3 py-1.5" 
-                                    style="background-color: #0d6efd; color: white; border: none; opacity: 0.6;"
-                                    data-id="{{ product.id }}" 
-                                    data-title="{{ product.title }}" 
-                                    data-price="{{ product.price }}" 
-                                    data-image="{% if product.image %}{{ product.image.url }}{% endif %}">
-                                {% bs_icon 'cart-plus' size='18px' extra_classes='me-1' %} <span class="small fw-semibold">В корзину</span>
+                        {% if product.images.all|length > 1 %}
+                            <button type="button" class="gallery-prev btn btn-dark position-absolute top-50 start-0 translate-middle-y opacity-50 border-0 rounded-end-circle" style="padding: 10px 15px;">
+                                {% bs_icon 'chevron-left' size='24px' %}
+                            </button>
+                            <button type="button" class="gallery-next btn btn-dark position-absolute top-50 end-0 translate-middle-y opacity-50 border-0 rounded-start-circle" style="padding: 10px 15px;">
+                                {% bs_icon 'chevron-right' size='24px' %}
                             </button>
                         {% endif %}
                     </div>
-                </div>
 
-                <!-- Цена и кнопка корзины -->
-                <div class="mb-4 d-flex align-items-center justify-content-between">
-                    <div>
-                        <span class="h1 fw-extrabold text-success">{{ product.price }}</span>
-                        <span class="h3 fw-bold text-success ms-1">руб.</span>
+                    <div class="gallery-thumbs d-flex flex-wrap justify-content-center gap-2">
+                        {% for img in product.images.all %}
+                            <img class="gallery-thumb thumb-img rounded-2 border border-2 {% if forloop.first %}border-primary{% else %}border-transparent{% endif %}"
+                                    src="{{ img.image.url }}"
+                                    data-index="{{ forloop.counter0 }}"
+                                    style="width: 70px; height: 70px; object-fit: cover; cursor: pointer;">
+                        {% endfor %}
                     </div>
                 </div>
-
-                <!-- Описание -->
-                <div class="mb-4">
-                    <h5 class="fw-bold text-secondary">Описание товара</h5>
-                    <p class="text-dark bg-light p-3 rounded-3 border-start border-primary border-3" style="white-space: pre-line;">
-                        {{ product.description }}
-                    </p>
-                </div>
-            </div>
-            <!-- Нижняя часть: характеристики -->
-            <div class="border-top pt-4 mt-auto">
-                <h5 class="fw-bold text-secondary mb-3">Характеристики и продавец</h5>
-                <div class="row row-cols-1 row-cols-sm-2 g-3 bg-white p-3 rounded-3 border shadow-sm">
-                    <div class="col">
-                        <span class="text-muted d-block small">Продавец</span>
-                        <strong class="text-dark">{% bs_icon 'person' extra_classes='me-1 text-muted' %}{{ product.owner.username }}</strong>
-                    </div>
-
-                    {% if product.category %}
-                    <div class="col">
-                        <span class="text-muted d-block small">Категория</span>
-                        <a href="{% url 'blog:product_category_posts' product.category.slug %}" class="text-decoration-none fw-semibold">
-                            {{ product.category.name }}
-                        </a>
-                    </div>
-                    {% endif %}
-
-                    {% if product.manufacturer %}
-                    <div class="col">
-                        <span class="text-muted d-block small">Производитель</span>
-                        <strong class="text-dark">{{ product.manufacturer.name }}</strong> 
-                        <span class="text-muted small">({{ product.manufacturer.country }})</span>
-                        {% if product.manufacturer.website %}
-                            <a href="{{ product.manufacturer.website }}" target="_blank" class="d-inline-flex align-items-center ms-2 small text-decoration-none">
-                                {% bs_icon 'box-arrow-up-right' extra_classes='me-1' %}Сайт
-                            </a>
-                        {% endif %}
-                    </div>
-                    {% endif %}
-
-                    {% if product.tags.all %}
-                    <div class="col-12 mt-2">
-                        <span class="text-muted d-block small mb-1">Теги</span>
-                        <div class="d-flex flex-wrap gap-1">
-                            {% for tag in product.tags.all %}
-                                <a href="{% url 'blog:product_tag_posts' tag.slug %}" class="badge bg-secondary-subtle text-secondary border text-decoration-none px-2 py-1">
-                                    #{{ tag.name }}
-                                </a>
-                            {% endfor %}
-                        </div>
-                    </div>
-                    {% endif %}
-                </div>
-            </div>
-
-            <!-- Редактирование -->
-            {% if request.user == product.owner %}
-                <div class="mt-4 pt-3 d-flex gap-2">
-                    <a href="{% url 'blog:product_edit' product.id %}" class="btn btn-sm btn-outline-warning">{% bs_icon 'pencil' extra_classes='me-1' %} Редактировать</a>
-                    <a href="{% url 'blog:product_remove' product.id %}" class="btn btn-sm btn-outline-danger">{% bs_icon 'trash' extra_classes='me-1' %} Удалить</a>
+            {% elif product.image %}
+                <img src="{{ product.image.url }}" alt="{{ product.title }}" class="img-fluid rounded-3" style="max-height: 450px; object-fit: contain;">
+            {% else %}
+                <div class="d-flex align-items-center justify-content-center bg-light text-muted rounded-3" style="height: 350px;">
+                    {% bs_icon 'image' extra_classes='fs-1 text-secondary' %}
                 </div>
             {% endif %}
         </div>
     </div>
+
+    <!-- Название, избранное, описание -->
+    <div class="col-md-6 col-lg-7 d-flex flex-column justify-content-between">
+        <div>
+            <!-- Название и блок кнопок -->
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-2">
+                <h1 class="h2 fw-bold text-dark mb-0">{{ product.title }}</h1>
+                
+                <div class="d-flex align-items-center gap-2">
+                    {% if request.user in product.viewed_by_users.all %}
+                        <span class="badge bg-light text-secondary border px-2 py-1.5 align-middle small" style="font-size: 0.8rem;">
+                            {% bs_icon 'check2' extra_classes='me-1 text-success' %} Вы просматривали
+                        </span>
+                    {% endif %}
+
+                    <!-- Кнопка избранного -->
+                    <button id="favorite-btn" 
+                            data-url="{% url 'blog:product_favorite_toggle' product.id %}"
+                            class="btn {% if request.user in product.favorited_by.all %}btn-danger{% else %}btn-outline-secondary{% endif %} d-inline-flex align-items-center shadow-sm px-3 py-1.5 transition-all">
+                        <span id="favorite-icon" class="me-1 d-flex align-items-center">
+                            {% if request.user in product.favorited_by.all %}
+                                {% bs_icon 'heart-fill' %}
+                            {% else %}
+                                {% bs_icon 'heart' %}
+                            {% endif %}
+                        </span>
+                        <span id="favorite-text" class="small fw-semibold">
+                            {% if request.user in product.favorited_by.all %}В избранном{% else %}В избранное{% endif %}
+                        </span>
+                    </button>
+
+                    <!-- Кнопка избранного-->
+                    {% if product.owner != request.user %}
+                        <button class="btn add-to-cart-btn d-inline-flex align-items-center shadow-sm px-3 py-1.5" 
+                                style="background-color: #0d6efd; color: white; border: none; opacity: 0.6;"
+                                data-id="{{ product.id }}" 
+                                data-title="{{ product.title }}" 
+                                data-price="{{ product.price }}" 
+                                data-image="{% if product.image %}{{ product.image.url }}{% endif %}">
+                            {% bs_icon 'cart-plus' size='18px' extra_classes='me-1' %} <span class="small fw-semibold">В корзину</span>
+                        </button>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Цена и кнопка корзины -->
+            <div class="mb-4 d-flex align-items-center justify-content-between">
+                <div>
+                    <span class="h1 fw-extrabold text-success">{{ product.price }}</span>
+                    <span class="h3 fw-bold text-success ms-1">руб.</span>
+                </div>
+            </div>
+
+            <!-- Описание -->
+            <div class="mb-4">
+                <h5 class="fw-bold text-secondary">Описание товара</h5>
+                <p class="text-dark bg-light p-3 rounded-3 border-start border-primary border-3" style="white-space: pre-line;">
+                    {{ product.description }}
+                </p>
+            </div>
+        </div>
+        <!-- Нижняя часть характеристики -->
+        <div class="border-top pt-4 mt-auto">
+            <h5 class="fw-bold text-secondary mb-3">Характеристики и продавец</h5>
+            <div class="row row-cols-1 row-cols-sm-2 g-3 bg-white p-3 rounded-3 border shadow-sm">
+                <div class="col">
+                    <span class="text-muted d-block small">Продавец</span>
+                    <strong class="text-dark">{% bs_icon 'person' extra_classes='me-1 text-muted' %}{{ product.owner.username }}</strong>
+                </div>
+
+                {% if product.category %}
+                <div class="col">
+                    <span class="text-muted d-block small">Категория</span>
+                    <a href="{% url 'blog:product_category_posts' product.category.slug %}" class="text-decoration-none fw-semibold">
+                        {{ product.category.name }}
+                    </a>
+                </div>
+                {% endif %}
+
+                {% if product.manufacturer %}
+                <div class="col">
+                    <span class="text-muted d-block small">Производитель</span>
+                    <strong class="text-dark">{{ product.manufacturer.name }}</strong> 
+                    <span class="text-muted small">({{ product.manufacturer.country }})</span>
+                    {% if product.manufacturer.website %}
+                        <a href="{{ product.manufacturer.website }}" target="_blank" class="d-inline-flex align-items-center ms-2 small text-decoration-none">
+                            {% bs_icon 'box-arrow-up-right' extra_classes='me-1' %}Сайт
+                        </a>
+                    {% endif %}
+                </div>
+                {% endif %}
+
+                {% if product.tags.all %}
+                <div class="col-12 mt-2">
+                    <span class="text-muted d-block small mb-1">Теги</span>
+                    <div class="d-flex flex-wrap gap-1">
+                        {% for tag in product.tags.all %}
+                            <a href="{% url 'blog:product_tag_posts' tag.slug %}" class="badge bg-secondary-subtle text-secondary border text-decoration-none px-2 py-1">
+                                #{{ tag.name }}
+                            </a>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Редактирование -->
+        {% if request.user == product.owner %}
+            <div class="mt-4 pt-3 d-flex gap-2">
+                <a href="{% url 'blog:product_edit' product.id %}" class="btn btn-sm btn-outline-warning">{% bs_icon 'pencil' extra_classes='me-1' %} Редактировать</a>
+                <a href="{% url 'blog:product_remove' product.id %}" class="btn btn-sm btn-outline-danger">{% bs_icon 'trash' extra_classes='me-1' %} Удалить</a>
+            </div>
+        {% endif %}
+    </div>
+    
 </div>
 
 <!-- Модальное окно авторизации -->

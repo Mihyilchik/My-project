@@ -270,3 +270,19 @@ class Comment(models.Model):
 
     def __str__(self):
         return f'Комментарий от {self.author} к {self.post}'
+
+class PostImage(models.Model):
+    post = models.ForeignKey(Post, on_delete=models.CASCADE, related_name='images')
+    image = models.ImageField(upload_to='post_images/gallery/')
+
+    class Meta:
+        verbose_name = 'Фото поста'
+        verbose_name_plural = 'Фотографии постов'
+
+class ProductImage(models.Model):
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='images')
+    image = models.ImageField(upload_to='product_images/gallery/')
+
+    class Meta:
+        verbose_name = 'Фото товара'
+        verbose_name_plural = 'Фотографии товаров'

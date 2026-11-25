@@ -9,6 +9,7 @@
 {% block scripts %}
     <script src="{% static "js/reactions.js" %}" type="module" defer></script>
     <script src="{% static "js/comments.js" %}" type="module" defer></script>
+    <script src="{% static "js/gallery.js" %}" type="module" defer></script>
 {% endblock scripts %}
 
 {% block styles %}
@@ -182,6 +183,15 @@
     .reaction-btn.btn-danger svg {
         fill: #ffffff !important;
     }
+    .border-transparent {
+        border-color: transparent !important;
+    }
+    .gallery-thumb {
+        transition: border-color 0.2s ease, transform 0.1s ease;
+    }
+    .gallery-thumb:hover {
+        transform: scale(1.05);
+    }
 </style>
 {% endblock styles %}
 
@@ -290,12 +300,46 @@
         {% endif %}
     </div>
 
-    <!-- Картинка поста -->
-    {% if post.image %}
+        <!-- Картинка поста -->
+    {% if post.images.all %}
+        <div class="dynamic-gallery mb-4 text-center" data-images='[
+            {% for img in post.images.all %}"{{ img.image.url }}"{% if not forloop.last %},{% endif %}{% endfor %}
+        ]'>
+            <div class="position-relative mb-3 d-inline-block w-100">
+                <img class="gallery-main-img img-fluid rounded-4 shadow-sm w-100"
+                        src="{{ post.images.first.image.url }}"
+                        style="max-height: 600px; object-fit: contain;"
+                        alt="{{ post.title }}">
+
+                <div class="gallery-counter position-absolute top-0 end-0 bg-dark bg-opacity-50 text-white px-2 py-1 rounded-2 m-2 small">
+                    <span class="gallery-current">1</span>/<span class="gallery-total">{{ post.images.all|length }}</span>
+                </div>
+
+                {% if post.images.all|length > 1 %}
+                    <button type="button" class="gallery-prev btn btn-dark position-absolute top-50 start-0 translate-middle-y opacity-50 border-0 rounded-end-circle" style="padding: 10px 15px;">
+                        {% bs_icon 'chevron-left' size='24px' %}
+                    </button>
+                    <button type="button" class="gallery-next btn btn-dark position-absolute top-50 end-0 translate-middle-y opacity-50 border-0 rounded-start-circle" style="padding: 10px 15px;">
+                        {% bs_icon 'chevron-right' size='24px' %}
+                    </button>
+                {% endif %}
+            </div>
+
+            <div class="gallery-thumbs d-flex flex-wrap justify-content-center gap-2">
+                {% for img in post.images.all %}
+                    <img class="gallery-thumb thumb-img rounded-2 border border-2 {% if forloop.first %}border-primary{% else %}border-transparent{% endif %}"
+                            src="{{ img.image.url }}"
+                            data-index="{{ forloop.counter0 }}"
+                            style="width: 70px; height: 70px; object-fit: cover; cursor: pointer;">
+                {% endfor %}
+            </div>
+        </div>
+
+        {% elif post.image %}
         <div class="mb-4 text-center">
             <img src="{{ post.image.url }}" alt="{{ post.title }}"
-                class="img-fluid rounded-4 shadow-sm"
-                style="max-height: 600px; object-fit: contain; width: 100%;">
+                    class="img-fluid rounded-4 shadow-sm"
+                    style="max-height: 600px; object-fit: contain; width: 100%;">
         </div>
     {% endif %}
 

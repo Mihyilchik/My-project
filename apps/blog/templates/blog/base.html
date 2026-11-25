@@ -311,6 +311,92 @@
                 if(error.message !== 'Unauthorized') console.error(error);
             });
         });
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const inputs = document.querySelectorAll('input[type="file"][multiple]');
+            
+            inputs.forEach(input => {
+                // хранилище файлов, которое не перезаписывается
+                let dataTransfer = new DataTransfer();
+
+                // зона для перетаскивания
+                const dropzone = document.createElement('div');
+                dropzone.style.border = '2px dashed #0d6efd';
+                dropzone.style.borderRadius = '8px';
+                dropzone.style.padding = '30px';
+                dropzone.style.textAlign = 'center';
+                dropzone.style.cursor = 'pointer';
+                dropzone.style.backgroundColor = '#f8f9fa';
+                dropzone.style.color = '#6c757d';
+                dropzone.style.transition = 'all 0.2s';
+                dropzone.innerHTML = '<strong>Перетащите сюда фотографии</strong><br><small>(или кликните, чтобы выбрать несколько через Ctrl)</small>';
+                
+                //чтоб небыло видно стандартную кнопку
+                input.style.display = 'none';
+                input.parentNode.insertBefore(dropzone, input);
+
+                // Вывод счетчика
+                const info = document.createElement('div');
+                info.style.color = '#198754';
+                info.style.fontWeight = 'bold';
+                info.style.marginTop = '10px';
+                input.parentNode.appendChild(info);
+
+                // Функция обновления счетчика
+                function updateInput() {
+                    input.files = dataTransfer.files;
+                    info.textContent = 'Выбрано файлов: ' + input.files.length;
+                    if(input.files.length > 0) {
+                        dropzone.innerHTML = '<strong>Файлы готовы к загрузке</strong><br><small>Можете добавить еще или нажать "Отправить"</small>';
+                    }
+                }
+
+                // Клик по зоне
+                dropzone.addEventListener('click', () => input.click());
+
+                // Если выбрал через окно проводника
+                input.addEventListener('change', function() {
+                    if (this.files.length > 0) {
+                        // Добавляем новые файлы к старым
+                        for (let i = 0; i < this.files.length; i++) {
+                            dataTransfer.items.add(this.files[i]);
+                        }
+                        updateInput();
+                    }
+                });
+
+                // Эффекты при наведении
+                dropzone.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    dropzone.style.borderColor = '#198754';
+                    dropzone.style.backgroundColor = '#e8f5e9';
+                    dropzone.style.color = '#198754';
+                });
+                
+                dropzone.addEventListener('dragleave', (e) => {
+                    e.preventDefault();
+                    dropzone.style.borderColor = '#0d6efd';
+                    dropzone.style.backgroundColor = '#f8f9fa';
+                    dropzone.style.color = '#6c757d';
+                });
+
+                // Когда бросил файлы
+                dropzone.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    dropzone.style.borderColor = '#0d6efd';
+                    dropzone.style.backgroundColor = '#f8f9fa';
+                    dropzone.style.color = '#6c757d';
+                    
+                    if (e.dataTransfer.files.length > 0) {
+                        // Добавляем брошенные файлы к уже выбранным
+                        for (let i = 0; i < e.dataTransfer.files.length; i++) {
+                            dataTransfer.items.add(e.dataTransfer.files[i]);
+                        }
+                        updateInput();
+                    }
+                });
+            });
+        });
     </script>
 </body>
 </html>

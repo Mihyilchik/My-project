@@ -5,7 +5,7 @@ from django.urls import reverse_lazy
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.contrib.auth.views import LoginView, LogoutView
 from django.contrib.auth.forms import AuthenticationForm
-from .models import Post, Category, Product, ProductCategory, Tag, ProductTag, Comment
+from .models import Post, Category, Product, ProductCategory, Tag, ProductTag, Comment, PostImage, ProductImage
 from .forms import ProductForm, PostForm, CommentForm
 from django.db.models import F, Q
 from django.http import JsonResponse
@@ -23,7 +23,7 @@ class HomePageView(ListView):
     paginate_by = 6
 
     def get_queryset(self):
-        queryset = Product.objects.filter(status='published').select_related('category', 'owner').prefetch_related('tags')
+        queryset = Product.objects.filter(status='published').select_related('category', 'owner').prefetch_related('tags', 'images')
         
         search_query = self.request.GET.get("q")
         if search_query:
@@ -102,7 +102,7 @@ class PostListView(ListView):
     paginate_by = 5
 
     def get_queryset(self):
-        queryset = Post.objects.filter(status='published').select_related('category', 'author').prefetch_related('tags')
+        queryset = Post.objects.filter(status='published').select_related('category', 'author').prefetch_related('tags', 'images')
         
         search_query = self.request.GET.get("q")
         if search_query:
@@ -232,10 +232,14 @@ class ProductUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
 
     def form_valid(self, form):
         product = form.save(commit=False)
-        if not hasattr(product, 'owner') or not product.owner_id:
+        if not product.owner_id:
             product.owner = self.request.user
         product.save()
-        
+        files = self.request.FILES.getlist('images')
+        if files: 
+            product.images.all().delete() 
+            for f in files[:5]: 
+                ProductImage.objects.create(product=product, image=f)
         if 'tags_input' in form.cleaned_data:
             product.tags.clear()
             tags_string = form.cleaned_data.get('tags_input')
@@ -250,10 +254,11 @@ class ProductUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
                             tag = existing_tags.first()
                         else:
                             tag = ProductTag.objects.create(name=tag_element)
-                        product.tags.add(tag)
-        messages.success(self.request, 'Пост успешно добавлен!')
+                            product.tags.add(tag)
+        
+        messages.success(self.request, 'Товар успешно обновлён!')
         return redirect('blog:home_page')
-
+    
 class ProductDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
     model = Product
     template_name = 'blog/pages/product_remove_confirm.html'
@@ -348,7 +353,7 @@ class PostDetailView(DetailView):
     slug_url_kwarg = 'post_slug'
 
     def get_queryset(self):
-        return Post.objects.select_related('category', 'author').prefetch_related('tags', 'comments__author')
+        return Post.objects.select_related('category', 'author').prefetch_related('tags', 'comments__author', 'images')
 
     def get_object(self, queryset=None):
         post = super().get_object(queryset)
@@ -477,28 +482,30 @@ class PostAddView(LoginRequiredMixin, CreateView):
 
     def form_valid(self, form):
         post = form.save(commit=False)
-        if not hasattr(post, 'author') or not post.author_id:
+        if not post.author_id:
             post.author = self.request.user
         
         if self.request.resolver_match.url_name == 'post_edit':
             post.status = 'draft'
             
         post.save()
-        
-        if 'tags_input' in form.cleaned_data:
+        files = form.cleaned_data.get('images', [])[:5]
+        if files:
+            post.image = files[0]
+            post.save()
+            for f in files:
+                PostImage.objects.create(post=post, image=f)
+
+        tag_names = form.cleaned_data.get('tags_input', [])
+        if tag_names:
             post.tags.clear()
-            tags_string = form.cleaned_data.get('tags_input')
-            if tags_string:
-                raw_string = tags_string.replace(',', ' ')
-                tag_names = [t.strip().lower().replace('*', '') for t in raw_string.split() if t.strip()]
-                for tag_element in tag_names:
-                    if tag_element:
-                        existing_tags = Tag.objects.filter(name=tag_element)
-                        if existing_tags.exists():
-                            tag = existing_tags.first()
-                        else:
-                            tag = Tag.objects.create(name=tag_element)
-                        post.tags.add(tag)
+            for tag_element in tag_names:
+                existing_tags = Tag.objects.filter(name=tag_element)
+                if existing_tags.exists():
+                    tag = existing_tags.first()
+                else:
+                    tag = Tag.objects.create(name=tag_element)
+                post.tags.add(tag)
                         
         if self.request.resolver_match.url_name == 'post_edit':
             return redirect('blog:post_detail', post_slug=post.slug)
@@ -528,28 +535,31 @@ class PostUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
 
     def form_valid(self, form):
         post = form.save(commit=False)
-        if not hasattr(post, 'author') or not post.author_id:
+        if not post.author_id:
             post.author = self.request.user
         
         if self.request.resolver_match.url_name == 'post_edit':
             post.status = 'draft'
             
         post.save()
-        
-        if 'tags_input' in form.cleaned_data:
+        files = form.cleaned_data.get('images', [])[:5]
+        if files:
+            post.images.all().delete()
+            post.image = files[0]
+            post.save()
+            for f in files:
+                PostImage.objects.create(post=post, image=f)
+
+        tag_names = form.cleaned_data.get('tags_input', [])
+        if tag_names:
             post.tags.clear()
-            tags_string = form.cleaned_data.get('tags_input')
-            if tags_string:
-                raw_string = tags_string.replace(',', ' ')
-                tag_names = [t.strip().lower().replace('*', '') for t in raw_string.split() if t.strip()]
-                for tag_element in tag_names:
-                    if tag_element:
-                        existing_tags = Tag.objects.filter(name=tag_element)
-                        if existing_tags.exists():
-                            tag = existing_tags.first()
-                        else:
-                            tag = Tag.objects.create(name=tag_element)
-                        post.tags.add(tag)
+            for tag_element in tag_names:
+                existing_tags = Tag.objects.filter(name=tag_element)
+                if existing_tags.exists():
+                    tag = existing_tags.first()
+                else:
+                    tag = Tag.objects.create(name=tag_element)
+                post.tags.add(tag)
                         
         if self.request.resolver_match.url_name == 'post_edit':
             return redirect('blog:post_detail', post_slug=post.slug)
