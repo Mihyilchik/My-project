@@ -1,3 +1,4 @@
+// ------------------- Для работы корзины -----------------------
 function updateCartUI() {
     const cart = JSON.parse(localStorage.getItem('cart')) || [];
     const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
@@ -17,35 +18,52 @@ function updateCartUI() {
         }
     }
 
-    const cartIds = cart.map(item => item.id.toString()); 
+    // Все id к строкам для сравнения
+    const cartIds = cart.map(item => String(item.id)); 
+    
     document.querySelectorAll('.add-to-cart-btn').forEach(btn => {
-        const btnId = btn.getAttribute('data-id');
+        const btnId = String(btn.getAttribute('data-id'));
+        const icon = btn.querySelector('svg');
+        const textSpan = btn.querySelector('.fw-semibold');
+        
         if (cartIds.includes(btnId)) {
             btn.style.opacity = '1'; 
+            btn.title = "Удалить из корзины";
+            if (icon) {
+                icon.innerHTML = '<path d="M6.5 7a.5.5 0 0 0 0 1h4a.5.5 0 0 0 0-1z"/><path d="M.5 1a.5.5 0 0 0 0 1h1.11l.401 1.607 1.498 7.985A.5.5 0 0 0 4 12h1a2 2 0 1 0 0 4 2 2 0 0 0 0-4h7a2 2 0 1 0 0 4 2 2 0 0 0 0-4h1a.5.5 0 0 0 .491-.408l1.5-8A.5.5 0 0 0 14.5 3H2.89l-.405-1.621A.5.5 0 0 0 2 1zm3.915 10L3.102 4h10.796l-1.313 7zM6 14a1 1 0 1 1-2 0 1 1 0 0 1 2 0m7 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0"/>';
+            }
+            if (textSpan) textSpan.innerText = 'В корзине';
         } else {
             btn.style.opacity = '0.6'; 
+            btn.title = "Добавить в корзину";
+            if (icon) {
+                icon.innerHTML = '<path d="M9 5.5a.5.5 0 0 0-1 0V7H6.5a.5.5 0 0 0 0 1H8v1.5a.5.5 0 0 0 1 0V8h1.5a.5.5 0 0 0 0-1H9z"/><path d="M.5 1a.5.5 0 0 0 0 1h1.11l.401 1.607 1.498 7.985A.5.5 0 0 0 4 12h1a2 2 0 1 0 0 4 2 2 0 0 0 0-4h7a2 2 0 1 0 0 4 2 2 0 0 0 0-4h1a.5.5 0 0 0 .491-.408l1.5-8A.5.5 0 0 0 14.5 3H2.89l-.405-1.621A.5.5 0 0 0 2 1zm3.915 10L3.102 4h10.796l-1.313 7zM6 14a1 1 0 1 1-2 0 1 1 0 0 1 2 0m7 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0"/>';
+            }
+            if (textSpan) textSpan.innerText = 'В корзину';
         }
     });
 }
 
 document.addEventListener('DOMContentLoaded', function () {
     updateCartUI();
+    
     document.addEventListener('click', function (e) {
         const btn = e.target.closest('.add-to-cart-btn');
         if (!btn) return;
 
         e.preventDefault();
+        e.stopPropagation();
         
-        const id = btn.getAttribute('data-id');
+        const id = String(btn.getAttribute('data-id'));
         const title = btn.getAttribute('data-title');
         const price = parseFloat(btn.getAttribute('data-price'));
         const image = btn.getAttribute('data-image') || '';
 
         let cart = JSON.parse(localStorage.getItem('cart')) || [];
-        let existingItem = cart.find(item => item.id === id);
+        let existingItem = cart.find(item => String(item.id) === id);
 
         if (existingItem) {
-            existingItem.quantity += 1;
+            cart = cart.filter(item => String(item.id) !== id);
         } else {
             cart.push({ id, title, price, image, quantity: 1, checked: true });
         }
@@ -71,12 +89,13 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 });
 
-window.addEventListener('pageshow', function (event) {
+window.addEventListener('pageshow', function () {
     updateCartUI();
     if (document.getElementById('cart-items-container')) {
         renderCartPage();
     }
 });
+
 window.addEventListener('storage', function (e) {
     if (e.key === 'cart') {
         updateCartUI();
@@ -86,9 +105,9 @@ window.addEventListener('storage', function (e) {
     }
 });
 
+// ------------------- Для  самой корзины -----------------------
 
-// ---------- Для корзины ----------
-
+// Отрисовка списка товаров
 function renderCartPage() {
     const cart = JSON.parse(localStorage.getItem('cart')) || [];
     const container = document.getElementById('cart-items-container');
@@ -106,7 +125,7 @@ function renderCartPage() {
         container.innerHTML = '';
     }
     if(emptyMsg) emptyMsg.style.display = 'none';
-
+    // html разметка для каждого товара
     cart.forEach(item => {
         const itemHTML = `
             <div class="d-flex align-items-center border-bottom pb-3 mb-3 cart-item" data-id="${item.id}">
@@ -136,7 +155,7 @@ function renderCartPage() {
     attachCartEvents();
     updateTotal();
 }
-
+// Привязка кликов и изменений к кнопкам +-
 function attachCartEvents() {
     document.querySelectorAll('.increase-qty').forEach(btn => {
         btn.addEventListener('click', (e) => updateQuantity(e.target.dataset.id, 1));
@@ -150,15 +169,15 @@ function attachCartEvents() {
         checkbox.addEventListener('change', (e) => toggleCheck(e.target.dataset.id, e.target.checked));
     });
 }
-
+// Изменение количества товара
 function updateQuantity(id, delta) {
     let cart = JSON.parse(localStorage.getItem('cart')) || [];
-    let item = cart.find(i => i.id === id);
+    let item = cart.find(i => String(i.id) === String(id));
     
     if (item) {
         item.quantity += delta;
         if (item.quantity <= 0) {
-            cart = cart.filter(i => i.id !== id); 
+            cart = cart.filter(i => String(i.id) !== String(id)); 
         }
         localStorage.setItem('cart', JSON.stringify(cart));
         
@@ -166,17 +185,17 @@ function updateQuantity(id, delta) {
         renderCartPage(); 
     }
 }
-
+// Сохранение состояния галочки
 function toggleCheck(id, isChecked) {
     let cart = JSON.parse(localStorage.getItem('cart')) || [];
-    let item = cart.find(i => i.id === id);
+    let item = cart.find(i => String(i.id) === String(id));
     if (item) {
         item.checked = isChecked;
         localStorage.setItem('cart', JSON.stringify(cart));
         updateTotal();
     }
 }
-
+// Подсчет итоговой суммы
 function updateTotal() {
     const cart = JSON.parse(localStorage.getItem('cart')) || [];
     const selectedItems = cart.filter(item => item.checked);
