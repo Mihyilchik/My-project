@@ -64,29 +64,90 @@
             cursor: pointer !important;
         }
 
-    /* Наведение на пагинацию */
-        ul.pagination li.page-item a.page-link:hover {
-            background-color: transparent !important;
-            color: #0d6efd !important;
-            border-bottom: 2px solid #dee2e6 !important;
-        }
+    /* --- Новая пагинация --- */
+    ul.pagination {
+        gap: 8px !important; 
+        flex-wrap: wrap;
+    }
+
+    ul.pagination li.page-item a.page-link,
+    ul.pagination li.page-item span.page-link {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        min-width: 42px;
+        height: 42px;
+        padding: 0 16px !important;
+        border-radius: 12px !important; 
+        border: 1px solid #dee2e6 !important;
+        background-color: #ffffff !important;
+        color: #495057 !important;
+        font-weight: 600 !important;
+        font-size: 0.95rem !important;
+        transition: all 0.25s ease-in-out !important;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.03) !important; 
+        text-decoration: none !important;
+    }
+
+    /* Эффект при наведении */
+    ul.pagination li.page-item a.page-link:hover {
+        background-color: #f8f9fa !important;
+        color: #0d6efd !important;
+        border-color: #0d6efd !important;
+        transform: translateY(-2px);
+        box-shadow: 0 6px 12px rgba(13, 110, 253, 0.15) !important;
+    }
 
     /* Активная страница */
-        ul.pagination li.page-item.active span.page-link {
-            background-color: transparent !important;
-            color: #0d6efd !important;
-            border: none !important;
-            border-bottom: 2px solid #0d6efd !important;
-            font-weight: 600 !important;
-        }
+    ul.pagination li.page-item.active span.page-link {
+        background-color: #0d6efd !important;
+        color: #ffffff !important;
+        border-color: #0d6efd !important;
+        box-shadow: 0 4px 10px rgba(13, 110, 253, 0.3) !important;
+    }
 
-    /* Неактивные кнопки */
-        ul.pagination li.page-item.disabled span.page-link {
-            color: #adb5bd !important;
-            background-color: transparent !important;
-            border: none !important;
-            border-bottom: 2px solid transparent !important;
-        }
+    /* Неактивные кнопки  */
+    ul.pagination li.page-item.disabled span.page-link {
+        background-color: #f8f9fa !important;
+        color: #adb5bd !important;
+        border-color: #e9ecef !important;
+        box-shadow: none !important;
+        transform: none !important;
+        opacity: 0.6;
+    }
+    
+    /* --- Кнопка зугрузить еще --- */
+    .load-more-btn {
+        background: linear-gradient(135deg, #0d6efd, #0a58ca) !important;
+        border: none !important;
+        border-radius: 50px !important;
+        padding: 12px 32px !important;
+        font-weight: 600 !important;
+        letter-spacing: 0.5px;
+        box-shadow: 0 4px 15px rgba(13, 110, 253, 0.3) !important;
+        transition: all 0.3s ease !important;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: white !important;
+    }
+
+    .load-more-btn:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 25px rgba(13, 110, 253, 0.4) !important;
+        background: linear-gradient(135deg, #0b5ed7, #084298) !important;
+        color: white !important;
+    }
+
+    .load-more-btn:active {
+        transform: translateY(1px);
+    }
+
+    .load-more-btn:disabled {
+        opacity: 0.7;
+        cursor: not-allowed;
+        transform: none;
+    }
     /* Стиль для анимации корзины */
         @keyframes cartPulse {
             0% { transform: scale(1); }

@@ -1,15 +1,25 @@
 document.addEventListener('DOMContentLoaded', function () {
     let isLoading = false;
 
-    function loadMore(loadingBlock) {
-        const nextPageUrl = loadingBlock.getAttribute('data-next-url');
-        const type = loadingBlock.getAttribute('data-type');
+    function loadMore(element, isButton = false) {
+        const nextPageUrl = element.getAttribute('data-next-url');
+        const type = element.getAttribute('data-type');
 
         if (!nextPageUrl || nextPageUrl === '' || isLoading) return;
 
         isLoading = true;
-        const spinner = loadingBlock.querySelector('.spinner-border');
-        if (spinner) spinner.style.display = 'inline-block';
+        console.log(`Загрузка данных для: ${type}, URL: ${nextPageUrl}`);
+        
+        const spinner = element.querySelector('.spinner-border');
+        let originalBtnText = '';
+        
+        if (isButton) {
+            originalBtnText = element.innerHTML;
+            element.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span> Загрузка...';
+            element.disabled = true;
+        } else if (spinner) {
+            spinner.style.display = 'inline-block';
+        }
 
         fetch(nextPageUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
         .then(response => {
@@ -47,31 +57,41 @@ document.addEventListener('DOMContentLoaded', function () {
 
             if (!currentContainer) {
                 console.warn('Контейнер для загрузки не найден:', containerSelector);
-                loadingBlock.remove(); 
+                if (!isButton) element.remove(); 
                 isLoading = false;
                 return;
             }
 
             if (data.html && data.html.trim() !== '') {
+                console.log('Вставляем новые элементы в', containerSelector);
                 currentContainer.insertAdjacentHTML('beforeend', data.html);
                 document.dispatchEvent(new CustomEvent('newContentAdded', { detail: { container: currentContainer } }));
             }
 
             if (data.next_url && data.next_url !== nextPageUrl) {
-                loadingBlock.setAttribute('data-next-url', data.next_url);
+                element.setAttribute('data-next-url', data.next_url);
+                if (isButton) {
+                    element.innerHTML = originalBtnText;
+                    element.disabled = false;
+                }
             } else {
-                loadingBlock.remove();
+                console.log('Больше страниц нет');
+                element.remove();
             }
             
             isLoading = false;
-            if (spinner) spinner.style.display = 'none';
-            setTimeout(checkAndLoad, 100);
+            if (!isButton && spinner) spinner.style.display = 'none';
+            if (!isButton) setTimeout(checkAndLoad, 100);
         })
         .catch(error => {
-            console.error('Ошибка:', error);
+            console.error(' Ошибка:', error);
             isLoading = false;
-            if (spinner) spinner.style.display = 'none';
-            loadingBlock.remove();
+            if (isButton) {
+                element.innerHTML = originalBtnText;
+                element.disabled = false;
+            } else if (spinner) {
+                spinner.style.display = 'none';
+            }
         });
     }
 
@@ -85,11 +105,21 @@ document.addEventListener('DOMContentLoaded', function () {
 
         const rect = loadingBlock.getBoundingClientRect();
         if (rect.top <= window.innerHeight + 400) {
-            loadMore(loadingBlock);
+            loadMore(loadingBlock, false);
         }
     }
 
     window.addEventListener('scroll', checkAndLoad);
+
+    // Обработка клика по загрузить еще
+    document.addEventListener('click', function(e) {
+        const btn = e.target.closest('.load-more-btn');
+        if (btn) {
+            e.preventDefault(); 
+            console.log('Кнопка "Загрузить еще" нажата');
+            loadMore(btn, true);
+        }
+    });
 
     document.querySelectorAll('button[data-bs-toggle="tab"]').forEach(tab => {
         tab.addEventListener('shown.bs.tab', function () {

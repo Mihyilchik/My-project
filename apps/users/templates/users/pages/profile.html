@@ -75,13 +75,35 @@
                 <nav aria-label="Навигация по избранным товарам" class="mt-4">
                     <ul class="pagination justify-content-center">
                         {% if favorite_products_page_obj.has_previous %}
-                            <li class="page-item"><a class="page-link" href="?favorite_products_page=1&tab=favorite_products">В начало</a></li>
+                            <li class="page-item"><a class="page-link" href="?favorite_products_page=1&tab=favorite_products">Первая</a></li>
                             <li class="page-item"><a class="page-link" href="?favorite_products_page={{ favorite_products_page_obj.previous_page_number }}&tab=favorite_products">Назад</a></li>
+                        {% else %}
+                            <li class="page-item disabled"><span class="page-link">Первая</span></li>
+                            <li class="page-item disabled"><span class="page-link">Назад</span></li>
                         {% endif %}
-                        <li class="page-item disabled"><span class="page-link">Стр. {{ favorite_products_page_obj.number }} из {{ favorite_products_page_obj.paginator.num_pages }}</span></li>
+
+                        {% if favorite_products_page_obj.number > 3 %}
+                            <li class="page-item"><a class="page-link" href="?favorite_products_page={{ favorite_products_page_obj.number|add:-3 }}&tab=favorite_products">{{ favorite_products_page_obj.number|add:-3 }}</a></li>
+                        {% endif %}
+
+                        {% for num in favorite_products_page_obj.paginator.page_range %}
+                            {% if num == favorite_products_page_obj.number %}
+                                <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                            {% elif num > favorite_products_page_obj.number|add:-2 and num < favorite_products_page_obj.number|add:2 %}
+                                <li class="page-item"><a class="page-link" href="?favorite_products_page={{ num }}&tab=favorite_products">{{ num }}</a></li>
+                            {% endif %}
+                        {% endfor %}
+
+                        {% if favorite_products_page_obj.number < favorite_products_page_obj.paginator.num_pages|add:-2 %}
+                            <li class="page-item"><a class="page-link" href="?favorite_products_page={{ favorite_products_page_obj.number|add:3 }}&tab=favorite_products">{{ favorite_products_page_obj.number|add:3 }}</a></li>
+                        {% endif %}
+
                         {% if favorite_products_page_obj.has_next %}
                             <li class="page-item"><a class="page-link" href="?favorite_products_page={{ favorite_products_page_obj.next_page_number }}&tab=favorite_products">Вперёд</a></li>
-                            <li class="page-item"><a class="page-link" href="?favorite_products_page={{ favorite_products_page_obj.paginator.num_pages }}&tab=favorite_products">В конец</a></li>
+                            <li class="page-item"><a class="page-link" href="?favorite_products_page={{ favorite_products_page_obj.paginator.num_pages }}&tab=favorite_products">Последняя</a></li>
+                        {% else %}
+                            <li class="page-item disabled"><span class="page-link">Вперёд</span></li>
+                            <li class="page-item disabled"><span class="page-link">Последняя</span></li>
                         {% endif %}
                     </ul>
                 </nav>
@@ -102,13 +124,35 @@
                 <nav aria-label="Навигация по избранным постам" class="mt-4">
                     <ul class="pagination justify-content-center">
                         {% if favorite_posts_page_obj.has_previous %}
-                            <li class="page-item"><a class="page-link" href="?favorite_posts_page=1&tab=favorite_posts">В начало</a></li>
+                            <li class="page-item"><a class="page-link" href="?favorite_posts_page=1&tab=favorite_posts">Первая</a></li>
                             <li class="page-item"><a class="page-link" href="?favorite_posts_page={{ favorite_posts_page_obj.previous_page_number }}&tab=favorite_posts">Назад</a></li>
+                        {% else %}
+                            <li class="page-item disabled"><span class="page-link">Первая</span></li>
+                            <li class="page-item disabled"><span class="page-link">Назад</span></li>
                         {% endif %}
-                        <li class="page-item disabled"><span class="page-link">Стр. {{ favorite_posts_page_obj.number }} из {{ favorite_posts_page_obj.paginator.num_pages }}</span></li>
+
+                        {% if favorite_posts_page_obj.number > 3 %}
+                            <li class="page-item"><a class="page-link" href="?favorite_posts_page={{ favorite_posts_page_obj.number|add:-3 }}&tab=favorite_posts">{{ favorite_posts_page_obj.number|add:-3 }}</a></li>
+                        {% endif %}
+
+                        {% for num in favorite_posts_page_obj.paginator.page_range %}
+                            {% if num == favorite_posts_page_obj.number %}
+                                <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                            {% elif num > favorite_posts_page_obj.number|add:-2 and num < favorite_posts_page_obj.number|add:2 %}
+                                <li class="page-item"><a class="page-link" href="?favorite_posts_page={{ num }}&tab=favorite_posts">{{ num }}</a></li>
+                            {% endif %}
+                        {% endfor %}
+
+                        {% if favorite_posts_page_obj.number < favorite_posts_page_obj.paginator.num_pages|add:-2 %}
+                            <li class="page-item"><a class="page-link" href="?favorite_posts_page={{ favorite_posts_page_obj.number|add:3 }}&tab=favorite_posts">{{ favorite_posts_page_obj.number|add:3 }}</a></li>
+                        {% endif %}
+
                         {% if favorite_posts_page_obj.has_next %}
                             <li class="page-item"><a class="page-link" href="?favorite_posts_page={{ favorite_posts_page_obj.next_page_number }}&tab=favorite_posts">Вперёд</a></li>
-                            <li class="page-item"><a class="page-link" href="?favorite_posts_page={{ favorite_posts_page_obj.paginator.num_pages }}&tab=favorite_posts">В конец</a></li>
+                            <li class="page-item"><a class="page-link" href="?favorite_posts_page={{ favorite_posts_page_obj.paginator.num_pages }}&tab=favorite_posts">Последняя</a></li>
+                        {% else %}
+                            <li class="page-item disabled"><span class="page-link">Вперёд</span></li>
+                            <li class="page-item disabled"><span class="page-link">Последняя</span></li>
                         {% endif %}
                     </ul>
                 </nav>
@@ -130,13 +174,35 @@
                 <nav aria-label="Навигация по товарам" class="mt-4">
                     <ul class="pagination justify-content-center">
                         {% if products_page_obj.has_previous %}
-                            <li class="page-item"><a class="page-link" href="?products_page=1&tab=products">В начало</a></li>
+                            <li class="page-item"><a class="page-link" href="?products_page=1&tab=products">Первая</a></li>
                             <li class="page-item"><a class="page-link" href="?products_page={{ products_page_obj.previous_page_number }}&tab=products">Назад</a></li>
+                        {% else %}
+                            <li class="page-item disabled"><span class="page-link">Первая</span></li>
+                            <li class="page-item disabled"><span class="page-link">Назад</span></li>
                         {% endif %}
-                        <li class="page-item disabled"><span class="page-link">Стр. {{ products_page_obj.number }} из {{ products_page_obj.paginator.num_pages }}</span></li>
+
+                        {% if products_page_obj.number > 3 %}
+                            <li class="page-item"><a class="page-link" href="?products_page={{ products_page_obj.number|add:-3 }}&tab=products">{{ products_page_obj.number|add:-3 }}</a></li>
+                        {% endif %}
+
+                        {% for num in products_page_obj.paginator.page_range %}
+                            {% if num == products_page_obj.number %}
+                                <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                            {% elif num > products_page_obj.number|add:-2 and num < products_page_obj.number|add:2 %}
+                                <li class="page-item"><a class="page-link" href="?products_page={{ num }}&tab=products">{{ num }}</a></li>
+                            {% endif %}
+                        {% endfor %}
+
+                        {% if products_page_obj.number < products_page_obj.paginator.num_pages|add:-2 %}
+                            <li class="page-item"><a class="page-link" href="?products_page={{ products_page_obj.number|add:3 }}&tab=products">{{ products_page_obj.number|add:3 }}</a></li>
+                        {% endif %}
+
                         {% if products_page_obj.has_next %}
                             <li class="page-item"><a class="page-link" href="?products_page={{ products_page_obj.next_page_number }}&tab=products">Вперёд</a></li>
-                            <li class="page-item"><a class="page-link" href="?products_page={{ products_page_obj.paginator.num_pages }}&tab=products">В конец</a></li>
+                            <li class="page-item"><a class="page-link" href="?products_page={{ products_page_obj.paginator.num_pages }}&tab=products">Последняя</a></li>
+                        {% else %}
+                            <li class="page-item disabled"><span class="page-link">Вперёд</span></li>
+                            <li class="page-item disabled"><span class="page-link">Последняя</span></li>
                         {% endif %}
                     </ul>
                 </nav>
@@ -158,13 +224,35 @@
                 <nav aria-label="Навигация по постам" class="mt-4">
                     <ul class="pagination justify-content-center">
                         {% if posts_page_obj.has_previous %}
-                            <li class="page-item"><a class="page-link" href="?page=1&tab=posts">В начало</a></li>
+                            <li class="page-item"><a class="page-link" href="?page=1&tab=posts">Первая</a></li>
                             <li class="page-item"><a class="page-link" href="?page={{ posts_page_obj.previous_page_number }}&tab=posts">Назад</a></li>
+                        {% else %}
+                            <li class="page-item disabled"><span class="page-link">Первая</span></li>
+                            <li class="page-item disabled"><span class="page-link">Назад</span></li>
                         {% endif %}
-                        <li class="page-item disabled"><span class="page-link">Стр. {{ posts_page_obj.number }} из {{ posts_page_obj.paginator.num_pages }}</span></li>
+
+                        {% if posts_page_obj.number > 3 %}
+                            <li class="page-item"><a class="page-link" href="?page={{ posts_page_obj.number|add:-3 }}&tab=posts">{{ posts_page_obj.number|add:-3 }}</a></li>
+                        {% endif %}
+
+                        {% for num in posts_page_obj.paginator.page_range %}
+                            {% if num == posts_page_obj.number %}
+                                <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                            {% elif num > posts_page_obj.number|add:-2 and num < posts_page_obj.number|add:2 %}
+                                <li class="page-item"><a class="page-link" href="?page={{ num }}&tab=posts">{{ num }}</a></li>
+                            {% endif %}
+                        {% endfor %}
+
+                        {% if posts_page_obj.number < posts_page_obj.paginator.num_pages|add:-2 %}
+                            <li class="page-item"><a class="page-link" href="?page={{ posts_page_obj.number|add:3 }}&tab=posts">{{ posts_page_obj.number|add:3 }}</a></li>
+                        {% endif %}
+
                         {% if posts_page_obj.has_next %}
                             <li class="page-item"><a class="page-link" href="?page={{ posts_page_obj.next_page_number }}&tab=posts">Вперёд</a></li>
-                            <li class="page-item"><a class="page-link" href="?page={{ posts_page_obj.paginator.num_pages }}&tab=posts">В конец</a></li>
+                            <li class="page-item"><a class="page-link" href="?page={{ posts_page_obj.paginator.num_pages }}&tab=posts">Последняя</a></li>
+                        {% else %}
+                            <li class="page-item disabled"><span class="page-link">Вперёд</span></li>
+                            <li class="page-item disabled"><span class="page-link">Последняя</span></li>
                         {% endif %}
                     </ul>
                 </nav>
@@ -174,7 +262,7 @@
     </div>
 </div>
 
-<!-- Стили вкладок (твои, без изменений) -->
+<!-- Стили вкладок  -->
 <style>
     .btn-tab-custom {
         color: #5c636a !important;

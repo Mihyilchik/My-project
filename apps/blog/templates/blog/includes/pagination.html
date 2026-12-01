@@ -1,22 +1,33 @@
 {% if page_obj and page_obj.has_other_pages %}
-    <nav aria-label="Навигация по страницам">
+    <nav aria-label="Навигация по страницам" class="mt-4">
         <ul class="pagination justify-content-center">
+            <!-- Первая и Назад -->
             {% if page_obj.has_previous %}
                 <li class="page-item">
-                    <a class="page-link" href="?{% if page_param %}{{ page_param }}{% else %}page{% endif %}=1{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.in_text %}&in_text=on{% endif %}{% if request.GET.in_tags %}&in_tags=on{% endif %}{% if page_param == 'posts_page' and request.GET.products_page %}&products_page={{ request.GET.products_page }}{% elif page_param == 'products_page' and request.GET.posts_page %}&posts_page={{ request.GET.posts_page }}{% endif %}">Первая</a>
+                    <a class="page-link" href="?{% if page_param %}{{ page_param }}{% else %}page{% endif %}=1{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.in_text %}&in_text=on{% endif %}{% if request.GET.in_tags %}&in_tags=on{% endif %}{% if page_param == 'posts_page' and request.GET.products_page %}&products_page={{ request.GET.products_page }}{% elif page_param == 'products_page' and request.GET.posts_page %}&posts_page={{ request.GET.posts_page }}{% endif %}">
+                        Первая
+                    </a>
                 </li>
                 <li class="page-item">
-                    <a class="page-link" href="?{% if page_param %}{{ page_param }}{% else %}page{% endif %}={{ page_obj.previous_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.in_text %}&in_text=on{% endif %}{% if request.GET.in_tags %}&in_tags=on{% endif %}{% if page_param == 'posts_page' and request.GET.products_page %}&products_page={{ request.GET.products_page }}{% elif page_param == 'products_page' and request.GET.posts_page %}&posts_page={{ request.GET.posts_page }}{% endif %}">Назад</a>
+                    <a class="page-link" href="?{% if page_param %}{{ page_param }}{% else %}page{% endif %}={{ page_obj.previous_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.in_text %}&in_text=on{% endif %}{% if request.GET.in_tags %}&in_tags=on{% endif %}{% if page_param == 'posts_page' and request.GET.products_page %}&products_page={{ request.GET.products_page }}{% elif page_param == 'products_page' and request.GET.posts_page %}&posts_page={{ request.GET.posts_page }}{% endif %}">
+                        Назад
+                    </a>
                 </li>
             {% else %}
                 <li class="page-item disabled"><span class="page-link">Первая</span></li>
                 <li class="page-item disabled"><span class="page-link">Назад</span></li>
             {% endif %}
 
+            <!-- Левая кликабельная кнопка -->
             {% if page_obj.number > 3 %}
-                <li class="page-item disabled"><span class="page-link">...</span></li>
+                <li class="page-item">
+                    <a class="page-link" href="?{% if page_param %}{{ page_param }}{% else %}page{% endif %}={{ page_obj.number|add:-3 }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.in_text %}&in_text=on{% endif %}{% if request.GET.in_tags %}&in_tags=on{% endif %}{% if page_param == 'posts_page' and request.GET.products_page %}&products_page={{ request.GET.products_page }}{% elif page_param == 'products_page' and request.GET.posts_page %}&posts_page={{ request.GET.posts_page }}{% endif %}">
+                        {{ page_obj.number|add:-3 }}
+                    </a>
+                </li>
             {% endif %}
 
+            <!-- Основные страницы -->
             {% for num in page_obj.paginator.page_range %}
                 {% if num == page_obj.number %}
                     <li class="page-item active"><span class="page-link">{{ num }}</span></li>
@@ -27,16 +38,26 @@
                 {% endif %}
             {% endfor %}
 
+            <!-- Правая кнопка -->
             {% if page_obj.number < page_obj.paginator.num_pages|add:-2 %}
-                <li class="page-item disabled"><span class="page-link">...</span></li>
+                <li class="page-item">
+                    <a class="page-link" href="?{% if page_param %}{{ page_param }}{% else %}page{% endif %}={{ page_obj.number|add:3 }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.in_text %}&in_text=on{% endif %}{% if request.GET.in_tags %}&in_tags=on{% endif %}{% if page_param == 'posts_page' and request.GET.products_page %}&products_page={{ request.GET.products_page }}{% elif page_param == 'products_page' and request.GET.posts_page %}&posts_page={{ request.GET.posts_page }}{% endif %}">
+                        {{ page_obj.number|add:3 }}
+                    </a>
+                </li>
             {% endif %}
 
+            <!-- Вперёд и Последняя -->
             {% if page_obj.has_next %}
                 <li class="page-item">
-                    <a class="page-link" href="?{% if page_param %}{{ page_param }}{% else %}page{% endif %}={{ page_obj.next_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.in_text %}&in_text=on{% endif %}{% if request.GET.in_tags %}&in_tags=on{% endif %}{% if page_param == 'posts_page' and request.GET.products_page %}&products_page={{ request.GET.products_page }}{% elif page_param == 'products_page' and request.GET.posts_page %}&posts_page={{ request.GET.posts_page }}{% endif %}">Вперёд</a>
+                    <a class="page-link" href="?{% if page_param %}{{ page_param }}{% else %}page{% endif %}={{ page_obj.next_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.in_text %}&in_text=on{% endif %}{% if request.GET.in_tags %}&in_tags=on{% endif %}{% if page_param == 'posts_page' and request.GET.products_page %}&products_page={{ request.GET.products_page }}{% elif page_param == 'products_page' and request.GET.posts_page %}&posts_page={{ request.GET.posts_page }}{% endif %}">
+                        Вперёд
+                    </a>
                 </li>
                 <li class="page-item">
-                    <a class="page-link" href="?{% if page_param %}{{ page_param }}{% else %}page{% endif %}={{ page_obj.paginator.num_pages }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.in_text %}&in_text=on{% endif %}{% if request.GET.in_tags %}&in_tags=on{% endif %}{% if page_param == 'posts_page' and request.GET.products_page %}&products_page={{ request.GET.products_page }}{% elif page_param == 'products_page' and request.GET.posts_page %}&posts_page={{ request.GET.posts_page }}{% endif %}">Последняя</a>
+                    <a class="page-link" href="?{% if page_param %}{{ page_param }}{% else %}page{% endif %}={{ page_obj.paginator.num_pages }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.in_text %}&in_text=on{% endif %}{% if request.GET.in_tags %}&in_tags=on{% endif %}{% if page_param == 'posts_page' and request.GET.products_page %}&products_page={{ request.GET.products_page }}{% elif page_param == 'products_page' and request.GET.posts_page %}&posts_page={{ request.GET.posts_page }}{% endif %}">
+                        Последняя
+                    </a>
                 </li>
             {% else %}
                 <li class="page-item disabled"><span class="page-link">Вперёд</span></li>

@@ -126,8 +126,6 @@ class CommentManager {
         }
     }
 
-    // --- Отдельные методы ---
-
     handleViewReplies(viewBtn) {
         const block = document.getElementById(`replies-block-${viewBtn.dataset.commentId}`);
         const wrapper = block.querySelector('.replies-wrapper');
@@ -281,6 +279,55 @@ class CommentManager {
         .catch(err => console.error('Error:', err));
     }
 }
+
 document.addEventListener('DOMContentLoaded', () => {
     new CommentManager();
+
+    // Логика кнопки загрузить еще
+    let isLoadingComments = false;
+    
+    document.addEventListener('click', function(e) {
+        const btn = e.target.closest('.load-more-btn[data-type="comments"]');
+        if (!btn) return;
+
+        e.preventDefault();
+        const nextPageUrl = btn.getAttribute('data-next-url');
+        if (!nextPageUrl || isLoadingComments) return;
+
+        isLoadingComments = true;
+        const originalBtnText = btn.innerHTML;
+        
+        // Изменение текста кнопки на спиннер
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span> Загрузка...';
+        btn.disabled = true;
+
+        fetch(nextPageUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+        .then(response => {
+            if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+            return response.json();
+        })
+        .then(data => {
+            const container = document.querySelector('.comments-list');
+            if (container && data.html && data.html.trim() !== '') {
+                container.insertAdjacentHTML('beforeend', data.html);
+            }
+
+            // Если есть следующая то...
+            if (data.next_url && data.next_url !== nextPageUrl) {
+                btn.setAttribute('data-next-url', data.next_url);
+                btn.innerHTML = originalBtnText;
+                btn.disabled = false;
+            } else {
+                btn.remove(); 
+            }
+        })
+        .catch(error => {
+            console.error(' Ошибка при загрузке коментариев:', error);
+            btn.innerHTML = originalBtnText;
+            btn.disabled = false;
+        })
+        .finally(() => {
+            isLoadingComments = false;
+        });
+    });
 });
