@@ -104,8 +104,12 @@
             margin-right: -140px;
         }
     }
-/*  Сдвиг кнопки Назад  */
+
+/*  Сдвиг кнопки Назад и кнопок автора  */
     .back-btn-wrapper {
+        margin-bottom: 1rem;
+    }
+    .author-controls {
         margin-bottom: 1rem;
     }
 
@@ -118,12 +122,22 @@
             transform: translateY(-50%);
             margin-bottom: 0;
         }
+        .author-controls {
+            position: absolute;
+            right: -200px;
+            top: 50%;
+            transform: translateY(-50%);
+            margin-bottom: 0;
+        }
     }
     
 /* Для широких экранов */
     @media (min-width: 1400px) {
         .back-btn-wrapper {
             left: -300px;
+        }
+        .author-controls {
+            right: -300px;
         }
     }
     
@@ -198,7 +212,6 @@
 {% block page_content %}
 <div class="container my-4" style="max-width: 800px;">
 
-    <!-- Обертка для кнопки и заголовка -->
     <div class="position-relative mb-4">
         
         <!-- Кнопка Назад -->
@@ -212,6 +225,19 @@
         <!-- Заголовок -->
         <h1 class="fw-bold mb-0 text-break" style="font-size: 2.5rem;">{{ post.title }}</h1>
         
+        <!-- Редактирование поста -->
+        {% if request.user == post.author %}
+            <div class="author-controls d-flex justify-content-start justify-content-lg-end gap-2">
+                <a href="{% url 'blog:post_edit' post_slug=post.slug %}"
+                    class="btn btn-outline-warning btn-sm px-3">
+                    {% bs_icon 'pencil' extra_classes='me-1' %} Редактировать
+                </a>
+                <a href="{% url 'blog:post_remove' post_id=post.id %}"
+                    class="btn btn-outline-danger btn-sm px-3">
+                    {% bs_icon 'trash' extra_classes='me-1' %} Удалить
+                </a>
+            </div>
+        {% endif %}
     </div>
 
     <!-- Информация Автор и Просмотры -->
@@ -256,7 +282,7 @@
         {% endif %}
     </div>
 
-    <!-- БЛОК РЕАКЦИЙ -->
+    <!-- Блок реакций -->
     <div id="postReactions"
         data-is-authenticated="{% if request.user.is_authenticated %}true{% else %}false{% endif %}"
         data-login-url="{% url 'users:login' %}"
@@ -300,7 +326,7 @@
         {% endif %}
     </div>
 
-        <!-- Картинка поста -->
+    <!-- Картинка поста -->
     {% if post.images.all %}
         <div class="dynamic-gallery mb-4 text-center" data-images='[
             {% for img in post.images.all %}"{{ img.image.url }}"{% if not forloop.last %},{% endif %}{% endfor %}
@@ -335,7 +361,7 @@
             </div>
         </div>
 
-        {% elif post.image %}
+    {% elif post.image %}
         <div class="mb-4 text-center">
             <img src="{{ post.image.url }}" alt="{{ post.title }}"
                     class="img-fluid rounded-4 shadow-sm"
@@ -387,26 +413,28 @@
             </div>
 
             <!-- Блок управления загрузкой -->
-        <div class="text-center my-4">
-            {% if comments_nav_mode == 'infinite' %}
-                <!--Режим скрола -->
-                <div class="loading" 
-                        data-type="comments" 
-                        data-next-url="{% if page_obj.has_next %}?page={{ page_obj.next_page_number }}{% endif %}">
-                    <div class="spinner-border text-primary" role="status"></div>
-                </div>
-            {% else %}
-                <!-- режим кнопки, загрузить еще -->
-                {% if page_obj.has_next %}
-                    <button class="btn btn-primary load-more-btn" 
-                            data-type="comments" 
-                            data-next-url="?page={{ page_obj.next_page_number }}">
-                        Загрузить еще
-                    </button>
+            <div class="text-center my-4">
+                {% if comments_nav_mode == 'infinite' %}
+                    <!-- Режим скрола -->
+                    {% if page_obj.has_next %}
+                        <div class="loading" 
+                                data-type="comments" 
+                                data-next-url="?page={{ page_obj.next_page_number }}">
+                            <div class="spinner-border text-primary" role="status"></div>
+                        </div>
+                    {% endif %}
+                {% else %}
+                    <!-- режим кнопки, загрузить еще -->
+                    {% if page_obj.has_next %}
+                        <button class="btn btn-primary load-more-btn" 
+                                data-type="comments" 
+                                data-next-url="?page={{ page_obj.next_page_number }}">
+                            Загрузить еще
+                        </button>
+                    {% endif %}
                 {% endif %}
-            {% endif %}
-        </div>
-    {% else %}
+            </div>
+        {% else %}
             <div class="text-center py-5 text-muted">
                 {% bs_icon 'chat-square-dots' size='32px' extra_classes='mb-2 d-block mx-auto text-secondary opacity-50' %}
                 Пока нет комментариев. Будьте первым!
@@ -414,6 +442,7 @@
         {% endif %}
         
     </div>
+
     <!-- Модалка авторизации -->
     <div class="modal fade" id="authModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
@@ -433,18 +462,5 @@
         </div>
     </div>
 
-    <!-- Кнопки управления для автора (внизу) -->
-    {% if request.user == post.author %}
-        <div class="d-flex gap-2 border-top pt-4 mt-4">
-            <a href="{% url 'blog:post_edit' post_slug=post.slug %}"
-                class="btn btn-outline-warning px-4">
-                {% bs_icon 'pencil' extra_classes='me-1' %} Редактировать
-            </a>
-            <a href="{% url 'blog:post_remove' post_id=post.id %}"
-                class="btn btn-outline-danger px-4">
-                {% bs_icon 'trash' extra_classes='me-1' %} Удалить
-            </a>
-        </div>
-    {% endif %}
 </div>
 {% endblock page_content %}

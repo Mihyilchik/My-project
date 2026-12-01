@@ -17,8 +17,14 @@ document.addEventListener('DOMContentLoaded', function () {
             return response.json();
         })
         .then(data => {
-            // Определяем, какой контейнер искать
-            const containerSelector = (type === 'posts' || type === 'fav_posts') ? '.posts-container' : '.products-container';
+            let containerSelector;
+            if (type === 'posts' || type === 'fav_posts') {
+                containerSelector = '.posts-container';
+            } else if (type === 'comments') {
+                containerSelector = '.comments-list';
+            } else {
+                containerSelector = '.products-container';
+            }
             
             let targetPaneId = null;
             if (type === 'products') targetPaneId = '#products-content';
@@ -28,7 +34,6 @@ document.addEventListener('DOMContentLoaded', function () {
             
             let currentContainer = null;
 
-            // 1. Пытаемся найти контейнер внутри вкладки (для страницы профиля)
             if (targetPaneId) {
                 const pane = document.querySelector(targetPaneId);
                 if (pane) {
@@ -36,19 +41,22 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
             }
             
-            // 2. Если не нашли (например, мы на главной странице), ищем просто по классу
             if (!currentContainer) {
                 currentContainer = document.querySelector(containerSelector);
             }
 
-            if (data.html && data.html.trim() !== '' && currentContainer) {
+            if (!currentContainer) {
+                console.warn('Контейнер для загрузки не найден:', containerSelector);
+                loadingBlock.remove(); 
+                isLoading = false;
+                return;
+            }
+
+            if (data.html && data.html.trim() !== '') {
                 currentContainer.insertAdjacentHTML('beforeend', data.html);
-                
-                // ВАЖНО: Говорим скрипту дат, что появились новые элементы!
                 document.dispatchEvent(new CustomEvent('newContentAdded', { detail: { container: currentContainer } }));
             }
 
-            // Защита от бесконечного цикла
             if (data.next_url && data.next_url !== nextPageUrl) {
                 loadingBlock.setAttribute('data-next-url', data.next_url);
             } else {
@@ -60,7 +68,7 @@ document.addEventListener('DOMContentLoaded', function () {
             setTimeout(checkAndLoad, 100);
         })
         .catch(error => {
-            console.error('🔥 ОШИБКА:', error);
+            console.error('Ошибка:', error);
             isLoading = false;
             if (spinner) spinner.style.display = 'none';
             loadingBlock.remove();
