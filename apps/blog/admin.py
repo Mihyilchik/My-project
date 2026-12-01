@@ -1,5 +1,6 @@
 from django.contrib import admin
-from .models import Post, Category, ProductCategory, Product, Tag, Manufacturer, ProductTag, Comment, PostImage, ProductImage
+from .models import Post, Category, ProductCategory, Product, Tag, Manufacturer, ProductTag
+from .models import Comment, PostImage, ProductImage, PostModeration, ProductModeration
 
 @admin.register(Category)
 class CategoryAdmin(admin.ModelAdmin):
@@ -48,3 +49,21 @@ class CommentAdmin(admin.ModelAdmin):
     list_display = ('author', 'post', 'created_at', 'text')
     list_filter = ('created_at', 'author')
     search_fields = ('text', 'author__username', 'post__title')
+
+@admin.register(PostModeration)
+class PostModerationAdmin(admin.ModelAdmin):
+    list_display = ('title', 'author', 'created_at')
+    list_filter = ('created_at', 'author')
+    search_fields = ('title', 'text')
+    
+    def get_queryset(self, request):
+        return super().get_queryset(request).filter(status='draft')
+
+@admin.register(ProductModeration)
+class ProductModerationAdmin(admin.ModelAdmin):
+    list_display = ('title', 'owner', 'created_at')
+    list_filter = ('created_at', 'owner')
+    search_fields = ('title', 'description')
+    
+    def get_queryset(self, request):
+        return super().get_queryset(request).filter(status='pending')

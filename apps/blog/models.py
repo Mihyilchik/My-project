@@ -86,7 +86,7 @@ class Tag(models.Model):
 
     class Meta:
         verbose_name = "Тег для постов"
-        verbose_name_plural = "3. Теги для постов"
+        verbose_name_plural = "5. Теги для постов"
 
     def get_absolute_url(self):
         return reverse('blog:tag_posts', kwargs={'tag_slug': self.slug})
@@ -113,7 +113,7 @@ class ProductTag(models.Model):
 
     class Meta:
         verbose_name = "Тег для товара"
-        verbose_name_plural = "7. Теги для товаров"
+        verbose_name_plural = "6. Теги для товаров"
 
     def __str__(self):
         return f"#{self.name}"
@@ -137,7 +137,7 @@ class Category(models.Model):
 
     class Meta:
         verbose_name = 'категория постов'
-        verbose_name_plural = '2. Категории постов'
+        verbose_name_plural = '3. Категории постов'
 
     def save(self, *args, **kwargs):
         if not self.slug:
@@ -160,7 +160,7 @@ class Manufacturer(models.Model):
 
     class Meta:
         verbose_name = 'производитель'
-        verbose_name_plural = '6. Производители'
+        verbose_name_plural = '8. Производители'
 
     def __str__(self):
         return self.name
@@ -172,7 +172,7 @@ class ProductCategory(models.Model):
 
     class Meta:
         verbose_name = 'категория товара'
-        verbose_name_plural = '5. Категории товаров'
+        verbose_name_plural = '4. Категории товаров'
 
     def save(self, *args, **kwargs):
         if not self.slug:
@@ -226,7 +226,7 @@ class Product(models.Model):
     class Meta:
         ordering = ['-created_at']
         verbose_name = 'товар'
-        verbose_name_plural = '4. Товары'
+        verbose_name_plural = '2. Товары'
 
     def __str__(self):
         return self.title
@@ -266,7 +266,7 @@ class Comment(models.Model):
     class Meta:
         ordering = ['-created_at']
         verbose_name = 'комментарий'
-        verbose_name_plural = '8. Комментарии'
+        verbose_name_plural = '7. Комментарии'
 
     def __str__(self):
         return f'Комментарий от {self.author} к {self.post}'
@@ -286,3 +286,15 @@ class ProductImage(models.Model):
     class Meta:
         verbose_name = 'Фото товара'
         verbose_name_plural = 'Фотографии товаров'
+
+class PostModeration(Post):
+    class Meta:
+        proxy = True
+        verbose_name = 'Пост (Модерация)'
+        verbose_name_plural = 'Посты на модерации'
+
+class ProductModeration(Product):
+    class Meta:
+        proxy = True
+        verbose_name = 'Товар (Модерация)'
+        verbose_name_plural = 'Товары на модерации'
