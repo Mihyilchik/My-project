@@ -363,7 +363,7 @@
             });
         });
 
-        document.addEventListener('DOMContentLoaded', function() {
+                document.addEventListener('DOMContentLoaded', function() {
             const inputs = document.querySelectorAll('input[type="file"][multiple]');
             
             inputs.forEach(input => {
@@ -390,6 +390,13 @@
                 info.style.marginTop = '10px';
                 input.parentNode.appendChild(info);
 
+                // Блок для вывода ошибки
+                const errorDiv = document.createElement('div');
+                errorDiv.style.color = '#dc3545';
+                errorDiv.style.fontWeight = 'bold';
+                errorDiv.style.marginTop = '5px';
+                input.parentNode.appendChild(errorDiv);
+
                 // Функция обновления счетчика
                 function updateInput() {
                     input.files = dataTransfer.files;
@@ -398,11 +405,17 @@
                         dropzone.innerHTML = '<strong>Файлы готовы к загрузке</strong><br><small>Можете добавить еще или нажать "Отправить"</small>';
                     }
                 }
+                
                 dropzone.addEventListener('click', () => input.click());
+                
                 input.addEventListener('change', function() {
+                    errorDiv.textContent = ''; 
                     if (this.files.length > 0) {
-                        // Добавляем новые файлы к старым
                         for (let i = 0; i < this.files.length; i++) {
+                            if (dataTransfer.items.length >= 5) {
+                                errorDiv.textContent = ' Можно загрузить не более 5 фотографий';
+                                break;
+                            }
                             dataTransfer.items.add(this.files[i]);
                         }
                         updateInput();
@@ -430,9 +443,14 @@
                     dropzone.style.borderColor = '#0d6efd';
                     dropzone.style.backgroundColor = '#f8f9fa';
                     dropzone.style.color = '#6c757d';
+                    errorDiv.textContent = ''; 
                     
                     if (e.dataTransfer.files.length > 0) {
                         for (let i = 0; i < e.dataTransfer.files.length; i++) {
+                            if (dataTransfer.items.length >= 5) {
+                                errorDiv.textContent = ' Можно загрузить не более 5 фотографий.';
+                                break;
+                            }
                             dataTransfer.items.add(e.dataTransfer.files[i]);
                         }
                         updateInput();

@@ -38,6 +38,12 @@ class PostForm(forms.ModelForm):
         required=False,
         label="Добавьте фотографии (до 5 шт.)"
     )
+    def clean_images(self):
+        images = self.cleaned_data.get('images', [])
+        images = [img for img in images if img is not None]
+        if len(images) > 5:
+            raise ValidationError("Можно загрузить не более 5 фотографий")
+        return images
 
     class Meta:
         model = Post
