@@ -7,8 +7,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block page_title %}CryBloga{% endblock page_title %}</title>
-    <link rel="icon" href="{% static 'images/favicon.png' %}">
+    <title>{% block page_title %} 𝑹𝒖𝒎𝒐{% endblock page_title %}</title>
+    <link rel="icon" href="{% static 'images/favicon.jpg' %}?v=2">
     <link rel="stylesheet" href="{% static 'css/base.css' %}">
     {% bootstrap_css %}
     {% bootstrap_javascript %}
@@ -46,16 +46,6 @@
             font-weight: 600 !important;
         }
 
-    /* Стили для пагинации  /*
-        ul.pagination {
-            display: flex !important;
-            justify-content: center !important;
-            gap: 8px !important; /* Отступы между словами */
-            list-style: none !important;
-            padding: 0 !important;
-            margin: 3rem 0 1.5rem 0 !important;
-            border: none !important;
-        }
 
         ul.pagination li.page-item a.page-link,
         ul.pagination li.page-item span.page-link {
@@ -63,14 +53,14 @@
             text-decoration: none !important;
             padding: 6px 12px !important;
             border-radius: 0 !important;
-            background-color: transparent !important; /* Убиваем серый фон Bootstrap */
+            background-color: transparent !important;
             color: #495057 !important;
             font-weight: 500 !important;
             font-size: 1rem !important;
             transition: all 0.2s ease-in-out !important;
-            border: none !important; /* Убиваем рамки Bootstrap */
-            border-bottom: 2px solid transparent !important; /* Место под полоску */
-            box-shadow: none !important; /* Убиваем тени */
+            border: none !important; 
+            border-bottom: 2px solid transparent !important; 
+            box-shadow: none !important; 
             cursor: pointer !important;
         }
 
@@ -83,7 +73,7 @@
 
     /* Активная страница */
         ul.pagination li.page-item.active span.page-link {
-            background-color: transparent !important; /* Убиваем синий фон */
+            background-color: transparent !important;
             color: #0d6efd !important;
             border: none !important;
             border-bottom: 2px solid #0d6efd !important;
@@ -114,7 +104,7 @@
     <header>
         <nav class="navbar navbar-expand-sm navbar-dark bg-dark py-2" data-bs-theme="dark">
             <div class="container-fluid">
-                <a class="navbar-brand fw-bold" href="{% url 'blog:home_page' %}">CryBloga</a>
+                <a class="navbar-brand fw-bold" href="{% url 'blog:home_page' %}"> 𝑹𝒖𝒎𝒐</a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav">
                     <span class="navbar-toggler-icon"></span>
                 </button>
@@ -293,7 +283,7 @@
             })
             .then(data => {
                 if (data.status === 'success') {
-                    // Меняем иконку на большую (30x30)
+                    // Меняю иконку на большую
                     if (data.is_favorited) {
                         btn.innerHTML = `
                             <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" fill="currentColor" class="bi bi-heart-fill text-danger" viewBox="0 0 16 16">
@@ -316,7 +306,6 @@
             const inputs = document.querySelectorAll('input[type="file"][multiple]');
             
             inputs.forEach(input => {
-                // хранилище файлов, которое не перезаписывается
                 let dataTransfer = new DataTransfer();
 
                 // зона для перетаскивания
@@ -330,8 +319,6 @@
                 dropzone.style.color = '#6c757d';
                 dropzone.style.transition = 'all 0.2s';
                 dropzone.innerHTML = '<strong>Перетащите сюда фотографии</strong><br><small>(или кликните, чтобы выбрать несколько через Ctrl)</small>';
-                
-                //чтоб небыло видно стандартную кнопку
                 input.style.display = 'none';
                 input.parentNode.insertBefore(dropzone, input);
 
@@ -350,11 +337,7 @@
                         dropzone.innerHTML = '<strong>Файлы готовы к загрузке</strong><br><small>Можете добавить еще или нажать "Отправить"</small>';
                     }
                 }
-
-                // Клик по зоне
                 dropzone.addEventListener('click', () => input.click());
-
-                // Если выбрал через окно проводника
                 input.addEventListener('change', function() {
                     if (this.files.length > 0) {
                         // Добавляем новые файлы к старым
@@ -388,7 +371,6 @@
                     dropzone.style.color = '#6c757d';
                     
                     if (e.dataTransfer.files.length > 0) {
-                        // Добавляем брошенные файлы к уже выбранным
                         for (let i = 0; i < e.dataTransfer.files.length; i++) {
                             dataTransfer.items.add(e.dataTransfer.files[i]);
                         }
