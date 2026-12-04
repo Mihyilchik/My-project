@@ -12,7 +12,9 @@ from django.template.loader import render_to_string
 from django.http import JsonResponse
 from apps.users.forms import CustomAuthenticationForm, ProfileSettingsForm, CustomUserCreationForm
 from .models import Profile
-
+from django.views import View
+from django.shortcuts import redirect
+from django.contrib import messages
 User = get_user_model()
 
 
@@ -197,3 +199,54 @@ class SettingsView(LoginRequiredMixin, UpdateView):
             messages.success(request, 'Настройки успешно сохранены!')
             return self.form_valid(form)
         return self.form_invalid(form)
+
+class AvatarUploadView(LoginRequiredMixin, View):
+    """Отдельная вьюха только для аватарки."""
+
+    def post(self, request):
+        profile, _ = Profile.objects.get_or_create(user=request.user)
+
+        # Удаление
+        if 'clear_avatar' in request.POST:
+            profile.avatar = None
+            profile.save()
+            messages.success(request, 'Аватар удалён.')
+            return redirect('users:settings')
+
+        # Загрузка
+        file = request.FILES.get('avatar')
+        if not file:
+            messages.warning(request, 'Файл не выбран.')
+            return redirect('users:settings')
+
+        if file.size > 5 * 1024 * 1024:
+            messages.error(request, 'Файл больше 5 МБ.')
+            return redirect('users:settings')
+
+        if not file.name.lower().endswith(('.png', '.jpg', '.jpeg')):
+            messages.error(request, 'Только JPG или PNG.')
+            return redirect('users:settings')
+
+        # Сжатие
+        from PIL import Image
+        from io import BytesIO
+        from django.core.files.uploadedfile import InMemoryUploadedFile
+        import sys
+
+        img = Image.open(file)
+        if img.height > 300 or img.width > 300:
+            img.thumbnail((300, 300), Image.Resampling.LANCZOS)
+            output = BytesIO()
+            fmt = img.format if img.format else 'JPEG'
+            img.save(output, format=fmt, quality=85)
+            output.seek(0)
+            file = InMemoryUploadedFile(
+                output, 'ImageField',
+                f"{file.name.split('.')[0]}.{fmt.lower()}",
+                f'image/{fmt.lower()}', sys.getsizeof(output), None
+            )
+
+        profile.avatar = file
+        profile.save()
+        messages.success(request, 'Аватар обновлён.')
+        return redirect('users:settings')

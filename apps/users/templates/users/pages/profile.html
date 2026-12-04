@@ -14,12 +14,26 @@
 {% block page_content %}
 <div class="container mt-4">
     <!-- Заголовок профиля -->
-    <div class="pb-2 mb-4 border-bottom">
-        <h2 class="text-secondary fw-normal m-0" style="font-size: 1.85rem;">
-            Профиль пользователя <span class="text-dark fw-bold" style="letter-spacing: -0.5px;">{{ user.username }}</span>
-        </h2>
-        <div class="text-secondary mt-1" style="font-size: 1.05rem;">
-            Email: <span class="text-dark fw-normal">{{ user.email|default:"Не указан" }}</span>
+    <div class="pb-2 mb-4 border-bottom d-flex align-items-center gap-3">
+        <!-- Аватар -->
+        <div>
+            {% if user.profile.avatar %}
+                <img src="{{ user.profile.avatar.url }}" alt="Аватар" class="rounded-circle shadow" style="width: 90px; height: 90px; object-fit: cover;">
+            {% else %}
+                <div class="rounded-circle bg-secondary d-flex align-items-center justify-content-center text-white shadow" style="width: 90px; height: 90px;">
+                    {% bs_icon 'person' size='45px' %}
+                </div>
+            {% endif %}
+        </div>
+        
+        <!-- Текстовая инфа -->
+        <div>
+            <h2 class="text-secondary fw-normal m-0" style="font-size: 1.85rem;">
+                Профиль пользователя <span class="text-dark fw-bold" style="letter-spacing: -0.5px;">{{ user.username }}</span>
+            </h2>
+            <div class="text-secondary mt-1" style="font-size: 1.05rem;">
+                Email: <span class="text-dark fw-normal">{{ user.email|default:"Не указан" }}</span>
+            </div>
         </div>
     </div>
 

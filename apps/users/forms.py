@@ -5,6 +5,7 @@ from .models import Profile
 
 User = get_user_model()
 
+# --- Форма авторизации ---
 class CustomAuthenticationForm(AuthenticationForm):
     def __init__(self, request=None, *args, **kwargs):
         super().__init__(request, *args, **kwargs)
@@ -27,6 +28,7 @@ class CustomUserCreationForm(UserCreationForm):
         model = User
         fields = ('username', 'email')
 
+# --- Форма настроек ---
 class ProfileSettingsForm(forms.ModelForm):
     username = forms.CharField(
         max_length=150,
@@ -34,7 +36,6 @@ class ProfileSettingsForm(forms.ModelForm):
         widget=forms.TextInput(attrs={'class': 'form-control'})
     )
     
-    # --- Поле email для настроек ---
     email = forms.EmailField(
         required=False,
         label='Email (необязательно)',

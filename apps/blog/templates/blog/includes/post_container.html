@@ -31,10 +31,24 @@
         {% endif %}
     </div>
 
-        <!-- название поста с ограничением длины -->
-    <h2 class="h3 mb-3 fw-bold text-dark text-break">
-        {{ post.title|truncatechars:60 }}
-    </h2>
+    <!-- Аватарка и название поста -->
+    <div class="d-flex align-items-center gap-3 mb-3">
+        <!-- Аватар -->
+        <div class="flex-shrink-0">
+            {% if post.author.profile.avatar %}
+                <img src="{{ post.author.profile.avatar.url }}" alt="{{ post.author.username }}" class="rounded-circle border shadow-sm" style="width: 45px; height: 45px; object-fit: cover;">
+            {% else %}
+                <div class="rounded-circle bg-secondary d-flex align-items-center justify-content-center text-white shadow-sm" style="width: 45px; height: 45px;">
+                    {% bs_icon 'person-fill' size='20px' %}
+                </div>
+            {% endif %}
+        </div>
+        
+        <!-- Название -->
+        <h2 class="h3 mb-0 fw-bold text-dark text-break">
+            {{ post.title|truncatechars:60 }}
+        </h2>
+    </div>
 
 
     <!-- Категория и теги -->
@@ -64,10 +78,17 @@
         
     </div>
 
-    <!-- Текст поста -->
-    <p class="text-secondary mb-3" style="line-height: 1.6;">
-        {{ post.text|truncatechars:1000 }}
-    </p>
+        <!-- Текст поста -->
+    <div class="text-secondary mb-3 text-break" style="
+        display: -webkit-box; 
+        -webkit-line-clamp: 2; 
+        -webkit-box-orient: vertical; 
+        overflow: hidden; 
+        text-overflow: ellipsis; 
+        line-height: 1.6;
+    ">
+        {{ post.get_safe_text|safe }}
+    </div>
 
     {% if post.image %}
         <div class="mt-2 mb-3 overflow-hidden rounded">

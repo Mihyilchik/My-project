@@ -1,4 +1,5 @@
 {% extends "blog/base.html" %}
+{% load bootstrap_icons %} <!-- ВОТ ЭТОЙ СТРОЧКИ НЕ ХВАТАЛО -->
 {% block page_title %}𝑹𝒖𝒎𝒐 | Настройки {% endblock page_title %}
 
 {% block page_content %}
@@ -6,7 +7,7 @@
     <h2 class="mb-1">Настройки аккаунта</h2>
     <p class="text-muted small mb-4">Управляйте своими личными данными и отображением разделов сайта</p>
 
-    <!--  пароль -->
+    <!-- Пароль -->
     <form method="post" class="mb-5">
         {% csrf_token %}
         <div class="card shadow-sm mb-4">
@@ -28,10 +29,58 @@
         </div>
     </form>
 
-    <!--  логин почта и кастомизация -->
-    <form method="post">
+    <!--  Аватарка -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-white fw-bold text-secondary pt-3 pb-2 border-bottom-0">
+            Аватар профиля
+        </div>
+        <div class="card-body pt-0">
+            <div class="d-flex flex-column flex-sm-row align-items-sm-center gap-4 mt-3">
+                <!-- Превью -->
+                <div class="flex-shrink-0">
+                    {% if request.user.profile.avatar %}
+                        <img src="{{ request.user.profile.avatar.url }}"
+                                class="rounded-circle border shadow-sm"
+                                style="width: 100px; height: 100px; object-fit: cover;">
+                    {% else %}
+                        <div class="rounded-circle bg-light border d-flex align-items-center justify-content-center text-secondary"
+                                style="width: 100px; height: 100px;">
+                            {% bs_icon 'person' size='40px' %}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- Форма загрузки -->
+                <div class="flex-grow-1 w-100">
+                    <form method="post" action="{% url 'users:avatar_upload' %}" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        <div class="input-group">
+                            <input type="file" name="avatar" accept="image/*" class="form-control" id="avatarInput" required>
+                            <button type="submit" class="btn btn-outline-dark fw-semibold px-4">
+                                {% bs_icon 'upload' extra_classes='me-1' %} Загрузить
+                            </button>
+                        </div>
+                        <div class="form-text text-muted mt-1">Максимальный размер: 5 МБ. Форматы: JPG, PNG.</div>
+                    </form>
+                </div>
+
+                <!-- Форма удаления -->
+                {% if request.user.profile.avatar %}
+                <form method="post" action="{% url 'users:avatar_upload' %}" class="flex-shrink-0 mt-3 mt-sm-0">
+                    {% csrf_token %}
+                    <input type="hidden" name="clear_avatar" value="1">
+                    <button type="submit" class="btn btn-outline-danger px-3" title="Удалить аватар">
+                        {% bs_icon 'trash' %}
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!--  Основные настройки  -->
+    <form method="post" enctype="multipart/form-data">
         {% csrf_token %}
-        
         <!-- Логин и Почта -->
         <div class="card shadow-sm mb-4">
             <div class="card-header bg-white fw-bold text-secondary pt-3 pb-2 border-bottom-0">

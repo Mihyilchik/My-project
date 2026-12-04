@@ -243,7 +243,11 @@
     <!-- Информация Автор и Просмотры -->
     <div class="d-flex flex-wrap align-items-center gap-3 mb-3 text-muted">
         <div class="d-flex align-items-center gap-2">
+            {% if post.author.profile.avatar %}
+            <img src="{{ post.author.profile.avatar.url }}" alt="Аватар" class="rounded-circle" style="width: 24px; height: 24px; object-fit: cover;">
+        {% else %}
             {% bs_icon 'person-circle' size='20px' %}
+        {% endif %}
             <a href="{% url 'users:profile' username=post.author.username %}"
                 class="text-decoration-none fw-semibold text-dark hover-primary">
                 {{ post.author }}
@@ -369,10 +373,10 @@
         </div>
     {% endif %}
 
-    <!-- Текст поста (шире шапки) -->
+        <!-- Текст поста (шире шапки) -->
     <div class="post-content post-content-wide mb-5"
         style="font-size: 1.15rem; line-height: 1.8; color: #212529;">
-        {{ post.text|linebreaks }}
+        {{ post.get_safe_text|safe }}
     </div>
 
     <div class="comments-section mt-5 pt-4 border-top">

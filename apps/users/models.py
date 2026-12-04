@@ -12,6 +12,13 @@ class Profile(models.Model):
     ]
     
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='profile')
+
+    avatar = models.ImageField(
+        upload_to='avatars/', 
+        null=True, 
+        blank=True, 
+        verbose_name='Аватар'
+    )
     
     # Настройки для личного профиля
     profile_products_nav = models.CharField(max_length=10, choices=PAGINATION_CHOICES, default='infinite', verbose_name='Товары в профиле')

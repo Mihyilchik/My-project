@@ -208,9 +208,13 @@
                             {% if request.user.is_authenticated %}
                                 <li class="nav-item dropdown list-unstyled ms-auto position-relative" style="width: 170px;">
                                     <a class="nav-link d-flex align-items-center justify-content-center text-white w-100" href="#" id="navbarDropdown" role="button" aria-expanded="false">
-                                        {% bs_icon 'person-circle' size='1.2rem' extra_classes='me-2' %}
-                                        <span>{{ request.user.username }}</span>
-                                    </a>
+    {% if request.user.profile.avatar %}
+        <img src="{{ request.user.profile.avatar.url }}" alt="Аватар" class="rounded-circle me-2 border border-2 border-secondary" style="width: 24px; height: 24px; object-fit: cover;">
+    {% else %}
+        {% bs_icon 'person-circle' size='1.2rem' extra_classes='me-2' %}
+    {% endif %}
+    <span>{{ request.user.username }}</span>
+</a>
                                     <ul class="dropdown-menu shadow" aria-labelledby="navbarDropdown" style="margin-top: 0; width: 170px; position: absolute; left: 0; right: 0;">
                                         <li>
                                             <a class="dropdown-item d-flex align-items-center" href="{% url 'users:profile' username=request.user.username %}">

@@ -1,3 +1,4 @@
+import bleach
 from django.db import models
 from django.core.exceptions import ValidationError
 from django.contrib.auth.models import User
@@ -66,6 +67,21 @@ class Post(models.Model):
         ordering = ['-created_at']
         verbose_name = 'пост'
         verbose_name_plural = '1. Посты'
+
+    def get_safe_text(self):
+        allowed_tags = [
+            'b', 'i', 'u', 'em', 'strong', 'a', 'p', 'br', 
+            'ul', 'ol', 'li', 'blockquote', 'code', 'pre', 
+            'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 
+            'div', 'span'
+        ]
+        allowed_attrs = {
+            'a': ['href', 'title', 'target', 'rel'],
+            '*': ['class'] 
+        }
+        
+        cleaned_text = bleach.clean(self.text, tags=allowed_tags, attributes=allowed_attrs, strip=True)
+        return cleaned_text
 
     def get_absolute_url(self):
         return reverse('blog:post_detail', kwargs={'post_slug': self.slug})
