@@ -12,7 +12,7 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 import os, sys
 from pathlib import Path
 from dotenv import load_dotenv
-
+from datetime import timedelta
 load_dotenv()
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -36,8 +36,9 @@ ALLOWED_HOSTS = []
 
 INSTALLED_APPS = [
     'unfold',
-    "unfold.contrib.filters",
-    "unfold.contrib.forms",
+    'unfold.contrib.filters',
+    'unfold.contrib.forms',
+    'axes',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -68,6 +69,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'axes.middleware.AxesMiddleware',
 ]
 
 ROOT_URLCONF = 'config.urls'
@@ -170,6 +172,7 @@ DEFAULT_LOGIN_REDIRECT_URL = 'users:profile'
 
 
 AUTHENTICATION_BACKENDS = [
+    'axes.backends.AxesStandaloneBackend',
     'django.contrib.auth.backends.ModelBackend',
     'apps.users.auth_backend.EmailOrUsernameBackend',
 ]
@@ -178,3 +181,13 @@ UNFOLD = {
     "SITE_TITLE": "Админка сайта",
     "SITE_HEADER": "Панель управления",
 }
+
+# DJANGO-AXES
+AXES_FAILURE_LIMIT = 5
+AXES_COOLOFF_TIME = timedelta(minutes=15)
+
+AXES_LOCKOUT_TEMPLATE = 'users/pages/lockout.html'
+
+AXES_LOCKOUT_PARAMETERS = ["ip_address", "username"]
+
+AXES_NEVER_LOCKOUT_GET = True

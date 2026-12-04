@@ -1,0 +1,45 @@
+{% extends "blog/base.html" %}
+
+{% block page_title %}
+    Попался!
+{% endblock page_title %}
+
+{% block page_content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card shadow-lg border-0 rounded-4 text-center">
+                <!-- Забавная шапка -->
+                <div class="card-header bg-danger text-white rounded-top-4 py-4 border-0">
+                    <h1 class= "h3 mb-0"> ⚠️Твоя учетная запись заблокирована⚠️ </h1>
+                </div>
+                
+                <div class="card-body p-5">
+                    
+                    
+                    <p class="lead text-muted mb-4">
+                        Похоже, ты пытаешься взломать эту учетную запись, либо забыл пароль, теперь наша система следит твоим ip 🕵️‍♂️
+                    </p>
+                    
+                    <div class="alert alert-warning border-warning rounded-3 mb-4">
+                        <p class="mb-0">
+                            Мы зафиксировали 5 неудачных попыток,
+                            твой аккаунт временно заблокирован
+                        </p>
+                    </div>
+
+                    <p class="fs-5 text-dark">
+                        ⏳ Пожалуйста, попробуй снова через некотрое время
+                    </p>
+                    
+                    <p class="text-muted small mt-4">
+                        (Пока что можешь пойти выпить чаю или вспомнить пароль.)
+                    </p>
+
+                    
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock page_content %}
