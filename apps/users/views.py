@@ -8,11 +8,9 @@ from django.core.paginator import Paginator
 from django.shortcuts import redirect
 from django.urls import reverse_lazy
 from django.views.generic import CreateView, DetailView, UpdateView
-from django.views.generic.list import MultipleObjectMixin
 from django.template.loader import render_to_string
 from django.http import JsonResponse
-
-from apps.users.forms import CustomAuthenticationForm, ProfileSettingsForm
+from apps.users.forms import CustomAuthenticationForm, ProfileSettingsForm, CustomUserCreationForm
 from .models import Profile
 
 User = get_user_model()
@@ -20,7 +18,7 @@ User = get_user_model()
 
 class RegisterView(CreateView):
     template_name = 'users/pages/register.html'
-    form_class = UserCreationForm
+    form_class = CustomUserCreationForm
     success_url = reverse_lazy('users:login')
 
     def form_valid(self, form):

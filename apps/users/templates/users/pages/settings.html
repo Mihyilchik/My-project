@@ -6,12 +6,36 @@
     <h2 class="mb-1">Настройки аккаунта</h2>
     <p class="text-muted small mb-4">Управляйте своими личными данными и отображением разделов сайта</p>
 
-    <!-- Форма основных настроек -->
+    <!--  пароль -->
     <form method="post" class="mb-5">
         {% csrf_token %}
         <div class="card shadow-sm mb-4">
             <div class="card-header bg-white fw-bold text-secondary pt-3 pb-2 border-bottom-0">
-                Основные настройки
+                Безопасность и пароль
+            </div>
+            <div class="card-body pt-0">
+                {% for field in password_form %}
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        <input type="{{ field.field.widget.input_type }}" name="{{ field.html_name }}" class="form-control {% if field.errors %}is-invalid{% endif %}" id="{{ field.id_for_label }}">
+                        {% for error in field.errors %}
+                            <div class="invalid-feedback">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                {% endfor %}
+                <button type="submit" name="change_password" value="1" class="btn btn-outline-dark px-4 mt-2">Обновить пароль</button>
+            </div>
+        </div>
+    </form>
+
+    <!--  логин почта и кастомизация -->
+    <form method="post">
+        {% csrf_token %}
+        
+        <!-- Логин и Почта -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white fw-bold text-secondary pt-3 pb-2 border-bottom-0">
+                Основные данные
             </div>
             <div class="card-body pt-0">
                 <div class="mb-4">
@@ -22,7 +46,24 @@
                     {% endif %}
                 </div>
 
-                                <h5 class="border-bottom pb-2 mb-3 text-dark fw-bold">Кастомизация отображения</h5>
+                <div class="mb-4">
+                    <label class="form-label fw-semibold">{{ form.email.label }}</label>
+                    {{ form.email }}
+                    {% if form.email.errors %}
+                        <div class="text-danger small mt-1">{{ form.email.errors.0 }}</div>
+                    {% endif %}
+                    <div class="form-text text-muted">Если вы не указали почту при регистрации, вы можете сделать это сейчас. Она нужна для восстановления пароля.</div>
+                </div>
+                <button type="submit" class="btn btn-outline-dark px-4 shadow-sm">Сохранить логин и почту</button>
+            </div>
+        </div>
+
+        <!-- Кастомизация -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white fw-bold text-secondary pt-3 pb-2 border-bottom-0">
+                Кастомизация отображения
+            </div>
+            <div class="card-body pt-0">
                 
                 <!-- Мои -->
                 <h6 class="text-primary fw-bold mb-3 mt-4"> Мои товары и посты (в личном профиле)</h6>
@@ -80,32 +121,10 @@
                         </div>
                     </div>
                 </div>
-                
-                <button type="submit" class="btn btn-primary mt-4 px-4 shadow-sm">Сохранить изменения</button>
+                <button type="submit" class="btn btn-outline-dark mt-4 px-4 shadow-sm">Сохранить изменения</button>
             </div>
         </div>
     </form>
 
-    <!-- Форма безопасности -->
-    <form method="post">
-        {% csrf_token %}
-        <div class="card shadow-sm mb-5">
-            <div class="card-header bg-white fw-bold text-secondary pt-3 pb-2 border-bottom-0">
-                Безопасность и пароль
-            </div>
-            <div class="card-body pt-0">
-                {% for field in password_form %}
-                    <div class="mb-3">
-                        <label class="form-label fw-semibold" {{ field.id_for_label }}>{{ field.label }}</label>
-                        <input type="{{ field.field.widget.input_type }}" name="{{ field.html_name }}" class="form-control {% if field.errors %}is-invalid{% endif %}" id="{{ field.id_for_label }}">
-                        {% for error in field.errors %}
-                            <div class="invalid-feedback">{{ error }}</div>
-                        {% endfor %}
-                    </div>
-                {% endfor %}
-                <button type="submit" class="btn btn-outline-dark px-4 mt-2">Обновить пароль</button>
-            </div>
-        </div>
-    </form>
 </div>
 {% endblock page_content %}

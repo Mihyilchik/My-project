@@ -1,6 +1,6 @@
 from django import forms
 from django.contrib.auth import get_user_model
-from django.contrib.auth.forms import AuthenticationForm
+from django.contrib.auth.forms import AuthenticationForm, UserCreationForm 
 from .models import Profile
 
 User = get_user_model()
@@ -19,12 +19,26 @@ class CustomAuthenticationForm(AuthenticationForm):
             )
         })
 
+# --- Форма регистрации ---
+class CustomUserCreationForm(UserCreationForm):
+    email = forms.EmailField(required=False, label='Email (необязательно)', widget=forms.EmailInput(attrs={'class': 'form-control'}))
+
+    class Meta(UserCreationForm.Meta):
+        model = User
+        fields = ('username', 'email')
 
 class ProfileSettingsForm(forms.ModelForm):
     username = forms.CharField(
         max_length=150,
         label='Имя пользователя (Логин)',
         widget=forms.TextInput(attrs={'class': 'form-control'})
+    )
+    
+    # --- Поле email для настроек ---
+    email = forms.EmailField(
+        required=False,
+        label='Email (необязательно)',
+        widget=forms.EmailInput(attrs={'class': 'form-control'})
     )
     
     # --- Мои материалы ---
@@ -85,6 +99,7 @@ class ProfileSettingsForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         if user:
             self.fields['username'].initial = user.username
+            self.fields['email'].initial = user.email 
 
     def clean_username(self):
         username = self.cleaned_data.get('username')
@@ -93,10 +108,22 @@ class ProfileSettingsForm(forms.ModelForm):
             raise forms.ValidationError("Это имя пользователя уже занято.")
         return username
 
+    def clean_email(self):
+        email = self.cleaned_data.get('email')
+        user = self.instance.user
+        if email:
+            if User.objects.filter(email=email).exclude(pk=user.pk).exists():
+                raise forms.ValidationError("Эта почта уже используется другим пользователем.")
+        return email
+
     def save(self, commit=True):
         profile = super().save(commit=False)
         username = self.cleaned_data.get('username')
+        email = self.cleaned_data.get('email')
+        
         profile.user.username = username
+        profile.user.email = email
+        
         if commit:
             profile.user.save()
             profile.save()

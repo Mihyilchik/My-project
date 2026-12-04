@@ -6,7 +6,7 @@
 {% endblock page_title %}
 
 {% block page_content %}
-    <form method="POST">
+    <form method="POST" id="login-form">
         {% csrf_token %}
 
         <div class='w-50 mx-auto'>
@@ -15,4 +15,16 @@
             <button type="submit" class="btn btn-dark w-100">Войти</button>
         </div>
     </form>
+
+    <!-- Стили при неудачном входе -->
+    <style>
+        #login-form .form-control.is-valid {
+            border-color: #ced4da !important; 
+            background-image: none !important; 
+        }
+        #login-form .form-control.is-valid:focus {
+            border-color: #86b7fe !important;
+            box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25) !important;
+        }
+    </style>
 {% endblock page_content %}
