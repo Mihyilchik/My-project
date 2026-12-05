@@ -91,16 +91,14 @@ class ProfileView(DetailView):
         context['favorite_posts'] = context['favorite_posts_page_obj']
 
         # Настройки
-        if hasattr(user, 'profile'):
-            context['profile_products_nav'] = user.profile.profile_products_nav
-            context['profile_posts_nav'] = user.profile.profile_posts_nav
-            context['profile_fav_products_nav'] = user.profile.profile_fav_products_nav
-            context['profile_fav_posts_nav'] = user.profile.profile_fav_posts_nav
-        else:
-            context['profile_products_nav'] = 'infinite'
-            context['profile_posts_nav'] = 'infinite'
-            context['profile_fav_products_nav'] = 'infinite'
-            context['profile_fav_posts_nav'] = 'infinite'
+        context['profile_products_nav'] = user.profile.profile_products_nav
+        context['profile_posts_nav'] = user.profile.profile_posts_nav
+        context['profile_fav_products_nav'] = user.profile.profile_fav_products_nav
+        context['profile_fav_posts_nav'] = user.profile.profile_fav_posts_nav
+        context['profile_products_nav'] = 'infinite'
+        context['profile_posts_nav'] = 'infinite'
+        context['profile_fav_products_nav'] = 'infinite'
+        context['profile_fav_posts_nav'] = 'infinite'
             
         context['active_tab'] = active_tab
         return context
@@ -166,6 +164,13 @@ class SettingsView(LoginRequiredMixin, UpdateView):
 
     def get_object(self, queryset=None):
         profile, created = Profile.objects.get_or_create(user=self.request.user)
+        
+        if profile.site_products_nav == 'buttons':
+            profile.site_products_nav = 'infinite'
+            profile.site_posts_nav = 'infinite'
+            profile.site_comments_nav = 'infinite'
+            profile.save()
+            
         return profile
 
     def get_form_kwargs(self):

@@ -29,9 +29,9 @@ class Profile(models.Model):
     profile_fav_posts_nav = models.CharField(max_length=10, choices=PAGINATION_CHOICES, default='infinite', verbose_name='Избранные посты')
     
     # Настройки для страниц сайта
-    site_comments_nav = models.CharField(max_length=10, choices=PAGINATION_CHOICES, default='buttons', verbose_name='Комментарии на сайте')
-    site_products_nav = models.CharField(max_length=10, choices=PAGINATION_CHOICES, default='buttons', verbose_name='Товары на сайте')
-    site_posts_nav = models.CharField(max_length=10, choices=PAGINATION_CHOICES, default='buttons', verbose_name='Посты на сайте')
+    site_comments_nav = models.CharField(max_length=10, choices=PAGINATION_CHOICES, default='infinite', verbose_name='Комментарии на сайте')
+    site_products_nav = models.CharField(max_length=10, choices=PAGINATION_CHOICES, default='infinite', verbose_name='Товары на сайте')
+    site_posts_nav = models.CharField(max_length=10, choices=PAGINATION_CHOICES, default='infinite', verbose_name='Посты на сайте')
 
     def __str__(self):
         return f"Профиль для {self.user.username}"

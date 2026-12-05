@@ -73,10 +73,7 @@ class HomePageView(ListView):
         context['in_tags'] = self.request.GET.get('in_tags')
         context['search_performed'] = 'q' in self.request.GET
 
-        if self.request.user.is_authenticated and hasattr(self.request.user, 'profile'):
-            context['products_nav_mode'] = self.request.user.profile.site_products_nav
-        else:
-            context['products_nav_mode'] = 'buttons'
+        context['products_nav_mode'] = 'infinite'
         return context
 
     def get(self, request, *args, **kwargs):
@@ -143,12 +140,9 @@ class PostListView(ListView):
         context['current_category_slug'] = self.category.slug if self.category else None
         context['current_tag_slug'] = self.tag.slug if self.tag else None
 
-        if self.request.user.is_authenticated and hasattr(self.request.user, 'profile'):
-            context['posts_nav_mode'] = self.request.user.profile.site_posts_nav
-        else:
-            context['posts_nav_mode'] = 'buttons'
+        context['posts_nav_mode'] = 'infinite'
         return context
-
+    
     def get(self, request, *args, **kwargs):
         self.object_list = self.get_queryset()
         context = self.get_context_data()
@@ -184,10 +178,7 @@ class ProductTagListView(ListView):
         context['current_category_slug'] = None
         context['current_tag_slug'] = self.tag.slug
 
-        if self.request.user.is_authenticated and hasattr(self.request.user, 'profile'):
-            context['products_nav_mode'] = self.request.user.profile.site_products_nav
-        else:
-            context['products_nav_mode'] = 'buttons'
+        context['products_nav_mode'] = 'infinite'
         return context
 
     def get(self, request, *args, **kwargs):
@@ -288,10 +279,7 @@ class CategoryPostsView(ListView):
         context['current_category_slug'] = self.category.slug
         context['current_tag_slug'] = None
 
-        if self.request.user.is_authenticated and hasattr(self.request.user, 'profile'):
-            context['posts_nav_mode'] = self.request.user.profile.site_posts_nav
-        else:
-            context['posts_nav_mode'] = 'buttons'
+        context['posts_nav_mode'] = 'infinite'
         return context
 
     def get(self, request, *args, **kwargs):
@@ -326,10 +314,7 @@ class TagPostsView(ListView):
         context['current_category_slug'] = None
         context['current_tag_slug'] = self.tag.slug
 
-        if self.request.user.is_authenticated and hasattr(self.request.user, 'profile'):
-            context['posts_nav_mode'] = self.request.user.profile.site_posts_nav
-        else:
-            context['posts_nav_mode'] = 'buttons'
+        context['posts_nav_mode'] = 'infinite'
         return context
 
     def get(self, request, *args, **kwargs):
@@ -413,11 +398,7 @@ class PostDetailView(DetailView):
         context['comments'] = page_obj
         context['page_obj'] = page_obj 
         
-        if self.request.user.is_authenticated and hasattr(self.request.user, 'profile'):
-            context['comments_nav_mode'] = self.request.user.profile.site_comments_nav
-        else:
-            context['comments_nav_mode'] = 'buttons'
-            
+        context['comments_nav_mode'] = 'infinite'
         return context
 
     def post(self, request, *args, **kwargs):
