@@ -34,7 +34,24 @@
                     <span class="h5 mb-0 fw-bold">Итого:</span>
                     <span id="cart-total" class="h5 mb-0 fw-bold text-success">0 руб.</span>
                 </div>
-
+                <div class="mb-3 position-relative">
+                    <label for="address-input" class="form-label fw-bold">Адрес доставки</label>
+                    <input type="text" id="address-input" class="form-control" placeholder="Город, улица, дом..." autocomplete="off">
+                    <div id="address-suggestions" class="list-group position-absolute w-100 shadow" style="z-index: 1000; max-height: 200px; overflow-y: auto;"></div>
+                    
+                    <!-- Скрытые поля для данных от DaData -->
+                    <input type="hidden" id="addr-full">
+                    <input type="hidden" id="addr-postal">
+                    <input type="hidden" id="addr-region">
+                    <input type="hidden" id="addr-city">
+                    <input type="hidden" id="addr-street">
+                    <input type="hidden" id="addr-house">
+                    <input type="hidden" id="addr-block">
+                    <input type="hidden" id="addr-flat">
+                    <input type="hidden" id="addr-lat">
+                    <input type="hidden" id="addr-lon">
+                    <div class="form-text small">Выберите адрес из списка для проверки.</div>
+                </div>
                 <button id="checkout-btn" class="btn btn-success btn-lg w-100 rounded-3 fw-bold" disabled>
                     Купить
                 </button>

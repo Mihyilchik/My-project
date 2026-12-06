@@ -110,6 +110,8 @@ DATABASES = {
 YOOKASSA_SHOP_ID = os.getenv('YOOKASSA_SHOP_ID')
 YOOKASSA_SECRET_KEY = os.getenv('YOOKASSA_SECRET_KEY')
 
+# Data для выбора адреса
+DADATA_API_KEY = os.getenv('DADATA_API_KEY')
 
 # Password validation
 # https://docs.djangoproject.com/en/6.1/ref/settings/#auth-password-validators

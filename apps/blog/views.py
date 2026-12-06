@@ -1,11 +1,11 @@
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.generic import ListView, DetailView, CreateView, UpdateView, DeleteView
-from django.urls import reverse_lazy
+from django.urls import reverse_lazy, reverse
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.contrib.auth.views import LoginView, LogoutView
 from django.contrib.auth.forms import AuthenticationForm
-from .models import Post, Category, Product, ProductCategory, Tag, ProductTag, Comment, PostImage, ProductImage
+from .models import Post, Category, Product, ProductCategory, Tag, ProductTag, Comment, PostImage, ProductImage, Order, OrderItem, ShippingAddress
 from .forms import ProductForm, PostForm, CommentForm
 from django.db.models import F, Q
 from django.http import JsonResponse, HttpResponse
@@ -16,7 +16,7 @@ from django.views.generic import TemplateView
 import json
 from django.views.decorators.csrf import csrf_exempt
 from yookassa.domain.notification import WebhookNotificationFactory
-from .payments import create_payment
+from .payments import create_payment, check_payment_status
 
 
 class HomePageView(ListView):
@@ -709,43 +709,100 @@ def comment_delete_view(request, comment_id):
 
 @require_POST
 def start_payment_view(request):
-    """
-    Принимает POST от JS корзины, создает платеж и возвращает URL.
-    """
     try:
         data = json.loads(request.body)
         amount = float(data.get('amount', 0))
+        cart_items = data.get('items', [])
+        address_data = data.get('address', {})
         
         if amount <= 0:
             return JsonResponse({'status': 'error', 'message': 'Неверная сумма'}, status=400)
-
-        confirmation_url = create_payment(request, amount, "Оплата товаров в магазине")
         
-        if confirmation_url:
-            return JsonResponse({'status': 'success', 'url': confirmation_url})
+        street = address_data.get('street', '').strip()
+        house = address_data.get('house', '').strip()
+
+        if not street or not house:
+            return JsonResponse({'status': 'error', 'message': 'Адрес доставки должен обязательно содержать улицу и номер дома.'}, status=400)
+        order = Order.objects.create(
+            user=request.user if request.user.is_authenticated else None,
+            total=amount,
+            status='pending'
+        )
+        
+        for item in cart_items:
+            OrderItem.objects.create(
+                order=order,
+                product_id=item.get('id'),
+                title=item.get('title', ''),
+                price=item.get('price', 0),
+                quantity=item.get('quantity', 1)
+            )
+        
+        ShippingAddress.objects.create(
+            order=order,
+            full_address=address_data.get('full', ''),
+            postal_code=address_data.get('postal_code', ''),
+            region=address_data.get('region', ''),
+            city=address_data.get('city', ''),
+            street=street,
+            house=house,
+            block=address_data.get('block', ''), 
+            flat=address_data.get('flat', ''),
+            geo_lat=address_data.get('lat') or None,
+            geo_lon=address_data.get('lon') or None
+        )
+        
+        return_url = request.build_absolute_uri(reverse('blog:payment_success') + f'?order_id={order.id}')
+        
+        payment = create_payment(
+            amount=amount,
+            description=f"Заказ №{order.id}",
+            return_url=return_url,
+            metadata={'order_id': str(order.id), 'address': address_data.get('full', '')[:512]}
+        )
+        
+        if payment and payment.confirmation.confirmation_url:
+            order.payment_id = payment.id
+            order.save()
+            return JsonResponse({'status': 'success', 'url': payment.confirmation.confirmation_url})
         else:
+            order.status = 'cancelled'
+            order.save()
             return JsonResponse({'status': 'error', 'message': 'Ошибка создания платежа'}, status=500)
             
     except Exception as e:
-        return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
+        print(f"Ошибка: {e}")
+        return JsonResponse({'status': 'error', 'message': 'Внутренняя ошибка сервера'}, status=400)
 
 def payment_success_view(request):
-    """
-    Страница, на которую попадает пользователь после оплаты.
-    """
-    return render(request, 'blog/pages/payment_success.html') 
+    order_id = request.GET.get('order_id')
+    order = None
+    if order_id:
+        order = Order.objects.filter(id=order_id).first()
+        
+        if order and order.status == 'pending' and order.payment_id:
+            real_status = check_payment_status(order.payment_id)
+            if real_status == 'succeeded':
+                order.status = 'paid'
+                order.save()
+                print(f"Статус заказа №{order.id} обновлен на 'Оплачен'!")
+                
+    return render(request, 'blog/pages/payment_success.html', {'order': order})
 
 @csrf_exempt
 def payment_webhook_view(request):
-    """
-    Слушает уведомления от ЮKassa (HTTP-уведомления).
-    Сюда ЮKassa присылает статус платежа (succeeded, canceled и т.д.)
-    """
     if request.method == 'POST':
         try:
             event_json = json.loads(request.body)
             notification = WebhookNotificationFactory().create(event_json)
-            print(f"Успешный вебхук: {notification.event}")
+            if notification.event == 'payment.succeeded':
+                payment_id = notification.object.id
+                order = Order.objects.filter(payment_id=payment_id).first()
+                if order:
+                    order.status = 'paid'
+                    order.save()
+                    print(f"Заказ №{order.id} успешно оплачен!")
+                    
             return HttpResponse(status=200)
         except Exception as e:
             print(f"Ошибка вебхука: {e}")

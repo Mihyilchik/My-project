@@ -314,3 +314,64 @@ class ProductModeration(Product):
         proxy = True
         verbose_name = 'Товар (Модерация)'
         verbose_name_plural = 'Товары на модерации'
+
+class Order(models.Model):
+    STATUS_CHOICES = [
+        ('pending', 'Ожидает оплаты'),
+        ('paid', 'Оплачен'),
+        ('shipped', 'Отправлен'),
+        ('delivered', 'Доставлен'),
+        ('cancelled', 'Отменён'),
+    ]
+    user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Пользователь")
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="Дата создания")
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending', verbose_name="Статус")
+    total = models.DecimalField(max_digits=10, decimal_places=2, verbose_name="Итого")
+    payment_id = models.CharField(max_length=100, blank=True, verbose_name="ID платежа в ЮKassa")
+    customer_name = models.CharField(max_length=255, blank=True, verbose_name="Имя покупателя")
+    customer_phone = models.CharField(max_length=20, blank=True, verbose_name="Телефон")
+    customer_email = models.EmailField(blank=True, verbose_name="Email")
+    
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = "Заказ"
+        verbose_name_plural = "9. Заказы"
+
+    def __str__(self):
+        return f"Заказ №{self.id} от {self.created_at.strftime('%d.%m.%Y')}"
+
+
+class OrderItem(models.Model):
+    order = models.ForeignKey(Order, related_name='items', on_delete=models.CASCADE, verbose_name="Заказ")
+    product = models.ForeignKey('Product', on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Товар")
+    title = models.CharField(max_length=255, verbose_name="Название")
+    price = models.DecimalField(max_digits=10, decimal_places=2, verbose_name="Цена")
+    quantity = models.PositiveIntegerField(default=1, verbose_name="Количество")
+
+    def total(self):
+        return self.price * self.quantity
+
+    class Meta:
+        verbose_name = "Товар в заказе"
+        verbose_name_plural = "Товары в заказе"
+
+
+class ShippingAddress(models.Model):
+    order = models.OneToOneField(Order, on_delete=models.CASCADE, related_name='shipping_address', verbose_name="Заказ")
+    full_address = models.CharField(max_length=500, verbose_name="Полный адрес")
+    postal_code = models.CharField(max_length=10, blank=True, verbose_name="Индекс")
+    region = models.CharField(max_length=100, blank=True, verbose_name="Регион")
+    city = models.CharField(max_length=100, blank=True, verbose_name="Город")
+    street = models.CharField(max_length=200, blank=True, verbose_name="Улица")
+    house = models.CharField(max_length=20, blank=True, verbose_name="Дом")
+    block = models.CharField(max_length=20, blank=True, verbose_name="Корпус/Строение")
+    flat = models.CharField(max_length=20, blank=True, verbose_name="Квартира")
+    geo_lat = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True, verbose_name="Широта")
+    geo_lon = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True, verbose_name="Долгота")
+
+    class Meta:
+        verbose_name = "Адрес доставки"
+        verbose_name_plural = "Адреса доставки"
+
+    def __str__(self):
+        return self.full_address
