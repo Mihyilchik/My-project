@@ -23,4 +23,7 @@ urlpatterns = [
     path('posts/<int:post_id>/favorite/', views.post_favorite_toggle_view, name="post_favorite_toggle"),
     path('comment/<int:comment_id>/delete/', views.comment_delete_view, name='comment_delete'),
     path('cart/', views.CartView.as_view(), name='cart_view'),
+    path('payment/start/', views.start_payment_view, name='start_payment'),
+    path('payment/success/', views.payment_success_view, name='payment_success'),
+    path('payment/webhook/', views.payment_webhook_view, name='payment_webhook'),
 ]

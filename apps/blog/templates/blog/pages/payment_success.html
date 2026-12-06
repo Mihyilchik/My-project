@@ -1,0 +1,89 @@
+{% extends "blog/base.html" %}
+{% load bootstrap_icons %}
+
+{% block page_title %}Заказ оплачен{% endblock %}
+
+{% block page_content %}
+<style>
+/*  Анимация появления карточки  */
+    @keyframes slideUpFade {
+        0% { opacity: 0; transform: translateY(40px) scale(0.95); }
+        100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+/*  Анимация переливания градиента  */
+    @keyframes gradientShift {
+        0% { background-position: 0% 50%; }
+        50% { background-position: 100% 50%; }
+        100% { background-position: 0% 50%; }
+    }
+
+/*  Анимация иконки  */
+    @keyframes popIn {
+        0% { opacity: 0; transform: scale(0.3); }
+        60% { opacity: 1; transform: scale(1.15); }
+        100% { opacity: 1; transform: scale(1); }
+    }
+
+/*  Анимация текста  */
+    @keyframes fadeInUp {
+        from { opacity: 0; transform: translateY(15px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+/* Сама карточка */
+    .premium-card {
+        background: linear-gradient(135deg, #212529 0%, #0d6efd 100%);
+        background-size: 200% 200%;
+        animation: slideUpFade 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards, 
+                    gradientShift 6s ease infinite alternate;
+    }
+
+/* Иконка */
+    .animated-icon {
+        display: inline-block;
+        animation: popIn 0.8s 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) both;
+    }
+
+/* Текст  */
+    .fade-text-1 {
+        animation: fadeInUp 0.7s 0.5s ease both;
+    }
+    .fade-text-2 {
+        animation: fadeInUp 0.7s 0.7s ease both;
+    }
+
+/* Кнопка  */
+    .fade-btn {
+        animation: fadeInUp 0.7s 0.9s ease both;
+        transition: all 0.3s ease;
+    }
+
+/* Эффект при наведении на кнопку */
+    .fade-btn:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 10px 25px rgba(255, 255, 255, 0.3);
+        background-color: #f8f9fa; /* Чуть темнее белого */
+    }
+</style>
+
+<div class="container my-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-lg rounded-4 text-white overflow-hidden premium-card">
+                <div class="card-body p-5 text-center">
+                    <!-- Иконка с анимацией -->
+                    <div class="mb-4 animated-icon">
+                        {% bs_icon 'shield-check' size='64px' extra_classes='text-white' %}
+                    </div>
+                    <h2 class="fw-bold mb-3 fade-text-1">Платёж подтверждён</h2>
+                    <p class="mb-4 opacity-75 fade-text-2">Спасибо за доверие. Мы отправили детали заказа на вашу почту.</p>
+                    <a href="{% url 'blog:home_page' %}" class="btn btn-light btn-lg rounded-3 px-5 fw-bold fade-btn">
+                        На главную
+                    </a>
+                    
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

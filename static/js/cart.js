@@ -219,3 +219,69 @@ function updateTotal() {
         checkoutBtn.disabled = totalCount === 0;
     }
 }
+
+
+// ------------------- Логика оплаты -----------------------
+
+document.addEventListener('DOMContentLoaded', function() {
+    const checkoutBtn = document.getElementById('checkout-btn');
+    
+    if (checkoutBtn) {
+        checkoutBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            const totalEl = document.getElementById('cart-total');
+            const totalText = totalEl.innerText; 
+            const cleanAmount = parseFloat(totalText.replace(/[^\d.]/g, ''));
+            
+            if (!cleanAmount || cleanAmount <= 0) {
+                alert('Корзина пуста или сумма неверна');
+                return;
+            }
+            checkoutBtn.disabled = true;
+            checkoutBtn.innerText = 'Переход к оплате...';
+
+            // Отправление POST запроса на сервер
+            fetch('/payment/start/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCookie('csrftoken') 
+                },
+                body: JSON.stringify({ amount: cleanAmount })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success' && data.url) {
+                    localStorage.removeItem('cart');
+                    window.location.href = data.url;
+                } else {
+                    alert('Ошибка: ' + (data.message || 'Не удалось создать платеж'));
+                    checkoutBtn.disabled = false;
+                    checkoutBtn.innerText = 'Купить';
+                }
+            })
+            .catch(error => {
+                console.error('Ошибка:', error);
+                alert('Ошибка сети. Попробуйте позже.');
+                checkoutBtn.disabled = false;
+                checkoutBtn.innerText = 'Купить';
+            });
+        });
+    }
+});
+
+// Функция для получения CSRF-токена
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}

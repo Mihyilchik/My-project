@@ -1,5 +1,5 @@
 from django.contrib import messages
-from django.shortcuts import get_object_or_404, redirect
+from django.shortcuts import get_object_or_404, redirect, render
 from django.views.generic import ListView, DetailView, CreateView, UpdateView, DeleteView
 from django.urls import reverse_lazy
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
@@ -8,12 +8,15 @@ from django.contrib.auth.forms import AuthenticationForm
 from .models import Post, Category, Product, ProductCategory, Tag, ProductTag, Comment, PostImage, ProductImage
 from .forms import ProductForm, PostForm, CommentForm
 from django.db.models import F, Q
-from django.http import JsonResponse
+from django.http import JsonResponse, HttpResponse
 from django.views.decorators.http import require_POST
 from django.template.loader import render_to_string
 from django.core.paginator import Paginator
 from django.views.generic import TemplateView
-
+import json
+from django.views.decorators.csrf import csrf_exempt
+from yookassa.domain.notification import WebhookNotificationFactory
+from .payments import create_payment
 
 
 class HomePageView(ListView):
@@ -703,3 +706,48 @@ def comment_delete_view(request, comment_id):
     
     comment.delete()
     return JsonResponse({'status': 'success'})
+
+@require_POST
+def start_payment_view(request):
+    """
+    Принимает POST от JS корзины, создает платеж и возвращает URL.
+    """
+    try:
+        data = json.loads(request.body)
+        amount = float(data.get('amount', 0))
+        
+        if amount <= 0:
+            return JsonResponse({'status': 'error', 'message': 'Неверная сумма'}, status=400)
+
+        confirmation_url = create_payment(request, amount, "Оплата товаров в магазине")
+        
+        if confirmation_url:
+            return JsonResponse({'status': 'success', 'url': confirmation_url})
+        else:
+            return JsonResponse({'status': 'error', 'message': 'Ошибка создания платежа'}, status=500)
+            
+    except Exception as e:
+        return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
+
+def payment_success_view(request):
+    """
+    Страница, на которую попадает пользователь после оплаты.
+    """
+    return render(request, 'blog/pages/payment_success.html') 
+
+@csrf_exempt
+def payment_webhook_view(request):
+    """
+    Слушает уведомления от ЮKassa (HTTP-уведомления).
+    Сюда ЮKassa присылает статус платежа (succeeded, canceled и т.д.)
+    """
+    if request.method == 'POST':
+        try:
+            event_json = json.loads(request.body)
+            notification = WebhookNotificationFactory().create(event_json)
+            print(f"Успешный вебхук: {notification.event}")
+            return HttpResponse(status=200)
+        except Exception as e:
+            print(f"Ошибка вебхука: {e}")
+            return HttpResponse(status=400)
+    return HttpResponse(status=405)
