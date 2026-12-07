@@ -171,7 +171,24 @@
                 </div>
             </div>
         </div>
-
+                <!-- Удаление акаунта -->
+        <div class="accordion-item border-0 border-top border-danger border-2">
+            <h2 class="accordion-header" id="headingDelete">
+                <button class="accordion-button collapsed fw-bold text-danger bg-danger bg-opacity-10" type="button" data-bs-toggle="collapse" data-bs-target="#collapseDelete">
+                    Удаление аккаунта
+                </button>
+            </h2>
+            <div id="collapseDelete" class="accordion-collapse collapse" data-bs-parent="#settingsAccordion">
+                <div class="accordion-body bg-danger bg-opacity-10">
+                    <p class="text-danger small mb-3">
+                        <strong>Внимание!</strong> Это действие необратимо. Все ваши посты, товары, комментарии и настройки будут безвозвратно удалены. Ваш логин и почта освободятся для новой регистрации.
+                    </p>
+                    <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#deleteAccountModal">
+                        Удалить аккаунт
+                    </button>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
 
@@ -209,4 +226,29 @@ document.addEventListener("DOMContentLoaded", function() {
     });
 });
 </script>
+<!-- Окно подтверждения  -->
+<div class="modal fade" id="deleteAccountModal" tabindex="-1" aria-labelledby="deleteAccountModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" action="{% url 'users:delete_account' %}">
+                {% csrf_token %}
+                <div class="modal-header">
+                    <h5 class="modal-title text-danger fw-bold" id="deleteAccountModalLabel">Подтверждение удаления</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Вы уверены, что хотите навсегда удалить свой аккаунт? Это действие нельзя отменить.</p>
+                    <div class="mb-3">
+                        <label for="deletePassword" class="form-label">Введите ваш текущий пароль для подтверждения:</label>
+                        <input type="password" class="form-control" id="deletePassword" name="password_confirm" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-dark" data-bs-dismiss="modal">Отмена</button>
+                    <button type="submit" class="btn btn-danger">Да, удалить аккаунт</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 {% endblock page_content %}

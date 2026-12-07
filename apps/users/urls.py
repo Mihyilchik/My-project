@@ -11,6 +11,7 @@ urlpatterns = [
     path('logout/', views.LogoutView.as_view(), name='logout'),
     path('profile/<str:username>/', views.ProfileView.as_view(), name='profile'),
     path('settings/', views.SettingsView.as_view(), name='settings'),
+    path('settings/delete-account/', views.DeleteAccountView.as_view(), name='delete_account'),
     path('settings/avatar/', AvatarUploadView.as_view(), name='avatar_upload'),
     path('send-otp/', views.send_otp_view, name='send_otp'),
     path('settings/send-email-otp/', views.send_email_change_otp, name='send_email_change_otp'),

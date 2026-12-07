@@ -16,7 +16,7 @@ from django.views.decorators.http import require_POST
 import random
 from apps.users.forms import CustomAuthenticationForm, ProfileSettingsForm, CustomUserCreationForm
 from .models import Profile
-
+from django.contrib.auth import logout
 User = get_user_model()
 
 class RegisterView(CreateView):
@@ -213,6 +213,26 @@ class AvatarUploadView(LoginRequiredMixin, View):
             output = BytesIO(); fmt = img.format if img.format else 'JPEG'; img.save(output, format=fmt, quality=85); output.seek(0)
             file = InMemoryUploadedFile(output, 'ImageField', f"{file.name.split('.')[0]}.{fmt.lower()}", f'image/{fmt.lower()}', sys.getsizeof(output), None)
         profile.avatar = file; profile.save(); messages.success(request, 'Аватар обновлён.'); return redirect('users:settings')
+
+class DeleteAccountView(LoginRequiredMixin, View):
+    
+    def post(self, request, *args, **kwargs):
+        password = request.POST.get('password_confirm')
+        
+        if not password:
+            messages.error(request, "Введите пароль для удаления аккаунта.")
+            return redirect('users:settings')
+
+        if not request.user.check_password(password):
+            messages.error(request, "Неверный пароль. Аккаунт не был удален.")
+            return redirect('users:settings')
+
+        user = request.user
+        logout(request) 
+        user.delete()
+        
+        messages.success(request, "Ваш аккаунт был успешно удален. Вы всегда можете зарегистрироваться снова.")
+        return redirect('blog:home_page')
 
 @require_POST
 def send_otp_view(request):
