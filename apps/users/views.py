@@ -1,11 +1,11 @@
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import get_user_model, update_session_auth_hash
-from django.contrib.auth.forms import UserCreationForm, PasswordChangeForm
+from django.contrib.auth.forms import PasswordChangeForm
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.views import LoginView as BaseLoginView, LogoutView as BaseLogoutView
 from django.core.paginator import Paginator
-from django.shortcuts import redirect
+from django.shortcuts import render, redirect
 from django.urls import reverse_lazy
 from django.views.generic import CreateView, DetailView, UpdateView
 from django.template.loader import render_to_string
@@ -13,8 +13,13 @@ from django.http import JsonResponse
 from apps.users.forms import CustomAuthenticationForm, ProfileSettingsForm, CustomUserCreationForm
 from .models import Profile
 from django.views import View
-from django.shortcuts import redirect
 from django.contrib import messages
+from django.core.mail import send_mail
+from django.contrib import messages
+import random
+from django.core.mail import send_mail
+import random
+from django.views.decorators.http import require_POST
 User = get_user_model()
 
 
@@ -24,8 +29,19 @@ class RegisterView(CreateView):
     success_url = reverse_lazy('users:login')
 
     def form_valid(self, form):
-        messages.success(self.request, "Вы успешно зарегистрировались! Теперь вы можете войти.")
-        return super().form_valid(form)
+        otp_code = form.cleaned_data.get('otp_code')
+        session_otp = self.request.session.get('registration_otp')
+
+        # Если код не введен или не совпадает
+        if not otp_code or str(otp_code) != str(session_otp):
+            form.add_error('otp_code', 'Неверный код подтверждения или код не был запрошен.')
+            return self.form_invalid(form)
+
+        # Если код верный — создаем пользователя
+        response = super().form_valid(form)
+        del self.request.session['registration_otp'] # Очищаем сессию
+        messages.success(self.request, "Почта подтверждена! Теперь вы можете войти.")
+        return response
 
 
 class LoginView(BaseLoginView):
@@ -255,3 +271,23 @@ class AvatarUploadView(LoginRequiredMixin, View):
         profile.save()
         messages.success(request, 'Аватар обновлён.')
         return redirect('users:settings')
+
+@require_POST
+def send_otp_view(request):
+    email = request.POST.get('email')
+    if not email:
+        return JsonResponse({'status': 'error', 'message': 'Введите email'})
+    otp = str(random.randint(100000, 999999))
+    request.session['registration_otp'] = otp
+    
+    try:
+        send_mail(
+            subject='Подтверждение регистрации',
+            message=f'Ваш код подтверждения: {otp}',
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            recipient_list=[email],
+            fail_silently=False,
+        )
+        return JsonResponse({'status': 'success', 'message': 'Код отправлен на почту!'})
+    except Exception as e:
+        return JsonResponse({'status': 'error', 'message': f'Ошибка отправки: {e}'})

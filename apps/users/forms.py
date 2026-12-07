@@ -22,11 +22,41 @@ class CustomAuthenticationForm(AuthenticationForm):
 
 # --- Форма регистрации ---
 class CustomUserCreationForm(UserCreationForm):
-    email = forms.EmailField(required=False, label='Email (необязательно)', widget=forms.EmailInput(attrs={'class': 'form-control'}))
+    # Меняем 22 на 20
+    username = forms.CharField(
+        max_length=20, 
+        label='Имя пользователя',
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Максимум 20 символов'})
+    )
+    
+    email = forms.EmailField(
+        required=True, 
+        label='Email', 
+        widget=forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'example@mail.com'})
+    )
+    
+    otp_code = forms.CharField(
+        max_length=6,
+        required=False,
+        label='Код подтверждения',
+        help_text='Введите 6-значный код из письма',
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Например: 123456'})
+    )
 
     class Meta(UserCreationForm.Meta):
         model = User
-        fields = ('username', 'email')
+        fields = ('username', 'email', 'otp_code')
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['password1'].widget.attrs.update({'class': 'form-control', 'id': 'id_password1'})
+        self.fields['password2'].widget.attrs.update({'class': 'form-control', 'id': 'id_password2'})
+
+    def clean_email(self):
+        email = self.cleaned_data.get('email')
+        if User.objects.filter(email=email).exists():
+            raise forms.ValidationError("Пользователь с такой почтой уже существует.")
+        return email
 
 # --- Форма настроек ---
 class ProfileSettingsForm(forms.ModelForm):
@@ -37,24 +67,23 @@ class ProfileSettingsForm(forms.ModelForm):
     )
     
     email = forms.EmailField(
-        required=False,
-        label='Email (необязательно)',
+        required=True, 
+        label='Email',
         widget=forms.EmailInput(attrs={'class': 'form-control'})
     )
     
-    # --- Мои материалы ---
     profile_products_nav = forms.ChoiceField(
         choices=Profile.PAGINATION_CHOICES,
         label='Товары в моём профиле:',
         widget=forms.Select(attrs={'class': 'form-select'})
     )
+
     profile_posts_nav = forms.ChoiceField(
         choices=Profile.PAGINATION_CHOICES,
         label='Посты в моём профиле:',
         widget=forms.Select(attrs={'class': 'form-select'})
     )
     
-    # --- Избранные материалы ---
     profile_fav_products_nav = forms.ChoiceField(
         choices=Profile.PAGINATION_CHOICES,
         label='Избранные товары в профиле:',
@@ -66,7 +95,6 @@ class ProfileSettingsForm(forms.ModelForm):
         widget=forms.Select(attrs={'class': 'form-select'})
     )
 
-    # --- На страницах сайта ---
     site_products_nav = forms.ChoiceField(
         choices=Profile.PAGINATION_CHOICES,
         label='Товары на главной странице:',

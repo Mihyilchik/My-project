@@ -1,18 +1,159 @@
 {% extends "blog/base.html" %}
 {% load django_bootstrap5 %}
+{% load bootstrap_icons %}
 
 {% block page_title %}
     𝑹𝒖𝒎𝒐 | Регистрация
 {% endblock page_title %}
 
 {% block page_content %}
-    <form method="POST">
-        {% csrf_token %}
-        
-        <div class="w-50 mx-auto">
-            <h1 class="text-center">Регистрация</h1>
-            {% bootstrap_form form %}
-            <button type="submit" class="btn btn-dark w-100">Создать аккаунт</button>
+<div class="container mt-4 mb-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <form method="POST" id="registerForm">
+                {% csrf_token %}
+                <h1 class="text-center mb-4">Регистрация</h1>
+                <!-- Имя пользователя -->
+                <div class="mb-3">
+                    <label for="{{ form.username.id_for_label }}" class="form-label fw-semibold">{{ form.username.label }}</label>
+                    {{ form.username }}
+                    {% if form.username.errors %}
+                        <div class="text-danger small mt-1">{{ form.username.errors.0 }}</div>
+                    {% endif %}
+                </div>
+
+                <!--  Email и кнопка -->
+                <div class="mb-3">
+                    <label for="{{ form.email.id_for_label }}" class="form-label fw-semibold">{{ form.email.label }}</label>
+                    {{ form.email }}
+                    
+                    <div class="mt-2 d-flex align-items-center gap-2">
+                        <button class="btn btn-dark btn-sm px-3" type="button" id="sendCodeBtn">
+                            Отправить код
+                        </button>
+                        <div id="otpMessage" class="small fw-semibold"></div>
+                    </div>
+                    
+                    {% if form.email.errors %}
+                        <div class="text-danger small mt-1">{{ form.email.errors.0 }}</div>
+                    {% endif %}
+                </div>
+
+                <!--  Код подтверждения -->
+                <div class="mb-3">
+                    <label for="{{ form.otp_code.id_for_label }}" class="form-label fw-semibold">{{ form.otp_code.label }}</label>
+                    {{ form.otp_code }}
+                    {% if form.otp_code.help_text %}
+                        <div class="form-text text-muted">{{ form.otp_code.help_text }}</div>
+                    {% endif %}
+                    {% if form.otp_code.errors %}
+                        <div class="text-danger small mt-1">{{ form.otp_code.errors.0 }}</div>
+                    {% endif %}
+                </div>
+
+                <!-- Пароль -->
+                <div class="mb-3">
+                    <label for="id_password1" class="form-label fw-semibold">Пароль</label>
+                    <div class="input-group">
+                        <input type="password" name="password1" id="id_password1" class="form-control" required>
+                        <button class="btn btn-outline-secondary toggle-password" type="button" data-target="id_password1">
+                            <span class="icon-eye">{% bs_icon 'eye' %}</span>
+                            <span class="icon-eye-slash d-none">{% bs_icon 'eye-slash' %}</span>
+                        </button>
+                    </div>
+                    {% if form.password1.errors %}
+                        <div class="text-danger small mt-1">{{ form.password1.errors.0 }}</div>
+                    {% endif %}
+                </div>
+
+                <!-- Пароль второй -->
+                <div class="mb-3">
+                    <label for="id_password2" class="form-label fw-semibold">Подтверждение пароля</label>
+                    <div class="input-group">
+                        <input type="password" name="password2" id="id_password2" class="form-control" required>
+                        <button class="btn btn-outline-secondary toggle-password" type="button" data-target="id_password2">
+                            <span class="icon-eye">{% bs_icon 'eye' %}</span>
+                            <span class="icon-eye-slash d-none">{% bs_icon 'eye-slash' %}</span>
+                        </button>
+                    </div>
+                    {% if form.password2.errors %}
+                        <div class="text-danger small mt-1">{{ form.password2.errors.0 }}</div>
+                    {% endif %}
+                </div>
+
+                <button type="submit" class="btn btn-dark w-100 mt-4 py-2 fw-bold">Создать аккаунт</button>
+            </form>
         </div>
-    </form>
+    </div>
+</div>
+
+<!-- Скрипты -->
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        // ---  Логика отправки кода ---
+        const sendBtn = document.getElementById('sendCodeBtn');
+        const emailInput = document.querySelector('input[name="email"]');
+        const msgDiv = document.getElementById('otpMessage');
+        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+        sendBtn.addEventListener('click', function() {
+            const email = emailInput.value;
+            if (!email) {
+                msgDiv.innerHTML = '<span class="text-danger">Введите Email</span>';
+                return;
+            }
+
+            sendBtn.disabled = true;
+            sendBtn.textContent = 'Отправка...';
+            msgDiv.innerHTML = '';
+
+            const formData = new FormData();
+            formData.append('email', email);
+
+            fetch("{% url 'users:send_otp' %}", {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': csrfToken,
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    msgDiv.innerHTML = `<span class="text-success">${data.message}</span>`;
+                } else {
+                    msgDiv.innerHTML = `<span class="text-danger">${data.message}</span>`;
+                    sendBtn.disabled = false;
+                    sendBtn.textContent = 'Отправить код';
+                }
+            })
+            .catch(error => {
+                msgDiv.innerHTML = '<span class="text-danger">Ошибка сети</span>';
+                sendBtn.disabled = false;
+                sendBtn.textContent = 'Отправить код';
+            });
+        });
+
+        // ---  Логика Глазика  ---
+        document.querySelectorAll('.toggle-password').forEach(button => {
+            button.addEventListener('click', function() {
+                const targetId = this.getAttribute('data-target');
+                const input = document.getElementById(targetId);
+                const iconEye = this.querySelector('.icon-eye');
+                const iconEyeSlash = this.querySelector('.icon-eye-slash');
+
+                if (input.type === 'password') {
+                    input.type = 'text';
+                    iconEye.classList.add('d-none');
+                    iconEyeSlash.classList.remove('d-none'); 
+                } else {
+                    input.type = 'password';
+                    iconEye.classList.remove('d-none'); 
+                    iconEyeSlash.classList.add('d-none');
+                }
+            });
+        });
+    });
+</script>
 {% endblock page_content %}
