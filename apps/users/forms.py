@@ -22,19 +22,16 @@ class CustomAuthenticationForm(AuthenticationForm):
 
 # --- Форма регистрации ---
 class CustomUserCreationForm(UserCreationForm):
-    # Меняем 22 на 20
     username = forms.CharField(
         max_length=20, 
         label='Имя пользователя',
         widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Максимум 20 символов'})
     )
-    
     email = forms.EmailField(
         required=True, 
         label='Email', 
         widget=forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'example@mail.com'})
     )
-    
     otp_code = forms.CharField(
         max_length=6,
         required=False,
@@ -61,7 +58,7 @@ class CustomUserCreationForm(UserCreationForm):
 # --- Форма настроек ---
 class ProfileSettingsForm(forms.ModelForm):
     username = forms.CharField(
-        max_length=150,
+        max_length=20,
         label='Имя пользователя (Логин)',
         widget=forms.TextInput(attrs={'class': 'form-control'})
     )
@@ -72,86 +69,70 @@ class ProfileSettingsForm(forms.ModelForm):
         widget=forms.EmailInput(attrs={'class': 'form-control'})
     )
     
-    profile_products_nav = forms.ChoiceField(
-        choices=Profile.PAGINATION_CHOICES,
-        label='Товары в моём профиле:',
-        widget=forms.Select(attrs={'class': 'form-select'})
+    current_password = forms.CharField(
+        required=False,
+        label='Текущий пароль (для подтверждения смены логина или почты)',
+        widget=forms.PasswordInput(attrs={'class': 'form-control'})
     )
-
-    profile_posts_nav = forms.ChoiceField(
-        choices=Profile.PAGINATION_CHOICES,
-        label='Посты в моём профиле:',
-        widget=forms.Select(attrs={'class': 'form-select'})
+    email_otp = forms.CharField(
+        required=False,
+        label='Код подтверждения (если меняете почту)',
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': '6-значный код'})
     )
     
-    profile_fav_products_nav = forms.ChoiceField(
-        choices=Profile.PAGINATION_CHOICES,
-        label='Избранные товары в профиле:',
-        widget=forms.Select(attrs={'class': 'form-select'})
-    )
-    profile_fav_posts_nav = forms.ChoiceField(
-        choices=Profile.PAGINATION_CHOICES,
-        label='Избранные посты в профиле:',
-        widget=forms.Select(attrs={'class': 'form-select'})
-    )
-
-    site_products_nav = forms.ChoiceField(
-        choices=Profile.PAGINATION_CHOICES,
-        label='Товары на главной странице:',
-        widget=forms.Select(attrs={'class': 'form-select'})
-    )
-    site_posts_nav = forms.ChoiceField(
-        choices=Profile.PAGINATION_CHOICES,
-        label='Посты на странице постов:',
-        widget=forms.Select(attrs={'class': 'form-select'})
-    )
-    site_comments_nav = forms.ChoiceField(
-        choices=Profile.PAGINATION_CHOICES,
-        label='Комментарии к постам:', 
-        widget=forms.Select(attrs={'class': 'form-select'})
-    )
+    profile_products_nav = forms.ChoiceField(choices=Profile.PAGINATION_CHOICES, label='Товары в профиле', widget=forms.Select(attrs={'class': 'form-select'}))
+    profile_posts_nav = forms.ChoiceField(choices=Profile.PAGINATION_CHOICES, label='Посты в профиле', widget=forms.Select(attrs={'class': 'form-select'}))
+    profile_fav_products_nav = forms.ChoiceField(choices=Profile.PAGINATION_CHOICES, label='Избранные товары', widget=forms.Select(attrs={'class': 'form-select'}))
+    profile_fav_posts_nav = forms.ChoiceField(choices=Profile.PAGINATION_CHOICES, label='Избранные посты', widget=forms.Select(attrs={'class': 'form-select'}))
+    site_products_nav = forms.ChoiceField(choices=Profile.PAGINATION_CHOICES, label='Товары на главной', widget=forms.Select(attrs={'class': 'form-select'}))
+    site_posts_nav = forms.ChoiceField(choices=Profile.PAGINATION_CHOICES, label='Посты на странице', widget=forms.Select(attrs={'class': 'form-select'}))
+    site_comments_nav = forms.ChoiceField(choices=Profile.PAGINATION_CHOICES, label='Комментарии', widget=forms.Select(attrs={'class': 'form-select'}))
 
     class Meta:
         model = Profile
         fields = [
-            'profile_products_nav', 
-            'profile_posts_nav', 
-            'profile_fav_products_nav',
-            'profile_fav_posts_nav', 
-            'site_products_nav', 
-            'site_posts_nav', 
-            'site_comments_nav'
+            'profile_products_nav', 'profile_posts_nav', 'profile_fav_products_nav',
+            'profile_fav_posts_nav', 'site_products_nav', 'site_posts_nav', 'site_comments_nav'
         ] 
 
     def __init__(self, *args, **kwargs):
-        user = kwargs.pop('user', None)
+        self.user = kwargs.pop('user', None)
         super().__init__(*args, **kwargs)
-        if user:
-            self.fields['username'].initial = user.username
-            self.fields['email'].initial = user.email 
+        if self.user:
+            self.fields['username'].initial = self.user.username
+            self.fields['email'].initial = self.user.email 
 
-    def clean_username(self):
-        username = self.cleaned_data.get('username')
-        user = self.instance.user
-        if User.objects.filter(username=username).exclude(pk=user.pk).exists():
-            raise forms.ValidationError("Это имя пользователя уже занято.")
-        return username
+    def clean(self):
+        cleaned_data = super().clean()
+        username = cleaned_data.get('username')
+        email = cleaned_data.get('email')
+        current_password = cleaned_data.get('current_password')
 
-    def clean_email(self):
-        email = self.cleaned_data.get('email')
-        user = self.instance.user
-        if email:
-            if User.objects.filter(email=email).exclude(pk=user.pk).exists():
-                raise forms.ValidationError("Эта почта уже используется другим пользователем.")
-        return email
+        if self.user:
+            if username != self.user.username:
+                if not current_password:
+                    self.add_error('current_password', "Введите пароль, чтобы изменить логин.")
+                elif not self.user.check_password(current_password):
+                    self.add_error('current_password', "Неверный текущий пароль.")
+                
+                if User.objects.filter(username=username).exclude(pk=self.user.pk).exists():
+                    self.add_error('username', "Это имя пользователя уже занято.")
+
+            if email != self.user.email:
+                if not current_password:
+                    self.add_error('current_password', "Введите пароль, чтобы изменить почту.")
+                elif not self.user.check_password(current_password):
+                    self.add_error('current_password', "Неверный текущий пароль.")
+                
+                if User.objects.filter(email=email).exclude(pk=self.user.pk).exists():
+                    self.add_error('email', "Эта почта уже используется.")
+
+        return cleaned_data
 
     def save(self, commit=True):
         profile = super().save(commit=False)
-        username = self.cleaned_data.get('username')
-        email = self.cleaned_data.get('email')
-        
-        profile.user.username = username
-        profile.user.email = email
+        profile.user.username = self.cleaned_data.get('username')
+        profile.user.email = self.cleaned_data.get('email')
         
         if commit:
             profile.user.save()

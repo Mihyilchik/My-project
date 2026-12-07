@@ -1,179 +1,212 @@
 {% extends "blog/base.html" %}
-{% load bootstrap_icons %} <!-- ВОТ ЭТОЙ СТРОЧКИ НЕ ХВАТАЛО -->
+{% load bootstrap_icons %}
+{% load django_bootstrap5 %}
+
 {% block page_title %}𝑹𝒖𝒎𝒐 | Настройки {% endblock page_title %}
 
 {% block page_content %}
-<div class="container mt-4" style="max-width: 850px;">
+<div class="container mt-4 mb-5" style="max-width: 850px;">
     <h2 class="mb-1">Настройки аккаунта</h2>
-    <p class="text-muted small mb-4">Управляйте своими личными данными и отображением разделов сайта</p>
+    <p class="text-muted small mb-4">Управляйте своими личными данными и безопасностью</p>
 
-    <!-- Пароль -->
-    <form method="post" class="mb-5">
-        {% csrf_token %}
-        <div class="card shadow-sm mb-4">
-            <div class="card-header bg-white fw-bold text-secondary pt-3 pb-2 border-bottom-0">
-                Безопасность и пароль
-            </div>
-            <div class="card-body pt-0">
-                {% for field in password_form %}
-                    <div class="mb-3">
-                        <label class="form-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
-                        <input type="{{ field.field.widget.input_type }}" name="{{ field.html_name }}" class="form-control {% if field.errors %}is-invalid{% endif %}" id="{{ field.id_for_label }}">
-                        {% for error in field.errors %}
-                            <div class="invalid-feedback">{{ error }}</div>
-                        {% endfor %}
-                    </div>
-                {% endfor %}
-                <button type="submit" name="change_password" value="1" class="btn btn-outline-dark px-4 mt-2">Обновить пароль</button>
-            </div>
-        </div>
-    </form>
-
-    <!--  Аватарка -->
-    <div class="card shadow-sm mb-4">
-        <div class="card-header bg-white fw-bold text-secondary pt-3 pb-2 border-bottom-0">
-            Аватар профиля
-        </div>
+    <!-- Аватарка -->
+    <div class="card shadow-sm mb-4 border-0">
+        <div class="card-header bg-white fw-bold text-secondary pt-3 pb-2 border-bottom-0">Аватар профиля</div>
         <div class="card-body pt-0">
             <div class="d-flex flex-column flex-sm-row align-items-sm-center gap-4 mt-3">
-                <!-- Превью -->
                 <div class="flex-shrink-0">
                     {% if request.user.profile.avatar %}
-                        <img src="{{ request.user.profile.avatar.url }}"
-                                class="rounded-circle border shadow-sm"
-                                style="width: 100px; height: 100px; object-fit: cover;">
+                        <img src="{{ request.user.profile.avatar.url }}" class="rounded-circle border shadow-sm" style="width: 100px; height: 100px; object-fit: cover;">
                     {% else %}
-                        <div class="rounded-circle bg-light border d-flex align-items-center justify-content-center text-secondary"
-                                style="width: 100px; height: 100px;">
+                        <div class="rounded-circle bg-light border d-flex align-items-center justify-content-center text-secondary" style="width: 100px; height: 100px;">
                             {% bs_icon 'person' size='40px' %}
                         </div>
                     {% endif %}
                 </div>
-
-                <!-- Форма загрузки -->
                 <div class="flex-grow-1 w-100">
                     <form method="post" action="{% url 'users:avatar_upload' %}" enctype="multipart/form-data">
                         {% csrf_token %}
                         <div class="input-group">
-                            <input type="file" name="avatar" accept="image/*" class="form-control" id="avatarInput" required>
-                            <button type="submit" class="btn btn-outline-dark fw-semibold px-4">
-                                {% bs_icon 'upload' extra_classes='me-1' %} Загрузить
-                            </button>
+                            <input type="file" name="avatar" accept="image/*" class="form-control" required>
+                            <button type="submit" class="btn btn-outline-dark fw-semibold px-4">{% bs_icon 'upload' %} Загрузить</button>
                         </div>
-                        <div class="form-text text-muted mt-1">Максимальный размер: 5 МБ. Форматы: JPG, PNG.</div>
+                        <div class="form-text text-muted mt-1">Макс. размер: 5 МБ. Форматы: JPG, PNG.</div>
                     </form>
                 </div>
-
-                <!-- Форма удаления -->
                 {% if request.user.profile.avatar %}
                 <form method="post" action="{% url 'users:avatar_upload' %}" class="flex-shrink-0 mt-3 mt-sm-0">
                     {% csrf_token %}
                     <input type="hidden" name="clear_avatar" value="1">
-                    <button type="submit" class="btn btn-outline-danger px-3" title="Удалить аватар">
-                        {% bs_icon 'trash' %}
-                    </button>
+                    <button type="submit" class="btn btn-outline-dark px-3" title="Удалить аватар">{% bs_icon 'trash' %}</button>
                 </form>
                 {% endif %}
             </div>
         </div>
     </div>
 
-    <!--  Основные настройки  -->
-    <form method="post" enctype="multipart/form-data">
-        {% csrf_token %}
-        <!-- Логин и Почта -->
-        <div class="card shadow-sm mb-4">
-            <div class="card-header bg-white fw-bold text-secondary pt-3 pb-2 border-bottom-0">
-                Основные данные
-            </div>
-            <div class="card-body pt-0">
-                <div class="mb-4">
-                    <label class="form-label fw-semibold">{{ form.username.label }}</label>
-                    {{ form.username }}
-                    {% if form.username.errors %}
-                        <div class="text-danger small mt-1">{{ form.username.errors.0 }}</div>
-                    {% endif %}
-                </div>
+    <!-- Акардеон настроек -->
+    <div class="accordion shadow-sm" id="settingsAccordion">
+        
+        <!--  Профиль -->
+        <div class="accordion-item border-0 border-bottom">
+            <h2 class="accordion-header" id="headingMain">
+                <button class="accordion-button fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#collapseMain" aria-expanded="true">
+                    Профиль (Логин и Почта)
+                </button>
+            </h2>
+            <div id="collapseMain" class="accordion-collapse collapse show" data-bs-parent="#settingsAccordion">
+                <div class="accordion-body">
+                    <form method="post" id="mainProfileForm">
+                        {% csrf_token %}
+                        
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">{{ form.username.label }}</label>
+                            {{ form.username }}
+                            {% if form.username.errors %}<div class="text-danger small">{{ form.username.errors.0 }}</div>{% endif %}
+                        </div>
 
-                <div class="mb-4">
-                    <label class="form-label fw-semibold">{{ form.email.label }}</label>
-                    {{ form.email }}
-                    {% if form.email.errors %}
-                        <div class="text-danger small mt-1">{{ form.email.errors.0 }}</div>
-                    {% endif %}
-                    <div class="form-text text-muted">Если вы не указали почту при регистрации, вы можете сделать это сейчас. Она нужна для восстановления пароля.</div>
+                        <div class="mb-3 p-3 bg-light rounded border">
+                            <label class="form-label fw-semibold">{{ form.email.label }}</label>
+                            {{ form.email }}
+                            
+                            <div class="mt-2 d-flex gap-2 align-items-center">
+                                <button type="button" id="sendEmailOtpBtn" class="btn btn-outline-dark btn-sm">Отправить код на новую почту</button>
+                                <span id="emailOtpMsg" class="small fw-semibold"></span>
+                            </div>
+                            
+                            <div class="mt-3">
+                                <label class="form-label text-secondary small">{{ form.email_otp.label }}</label>
+                                {{ form.email_otp }}
+                                {% if form.email_otp.errors %}<div class="text-danger small">{{ form.email_otp.errors.0 }}</div>{% endif %}
+                            </div>
+                            {% if form.email.errors %}<div class="text-danger small">{{ form.email.errors.0 }}</div>{% endif %}
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">{{ form.current_password.label }}</label>
+                            {{ form.current_password }}
+                            {% if form.current_password.errors %}<div class="text-danger small">{{ form.current_password.errors.0 }}</div>{% endif %}
+                            <div class="form-text text-muted">Пароль обязателен только если вы меняете логин или почту.</div>
+                        </div>
+                        <button type="submit" name="change_profile" class="btn btn-outline-dark px-4">Сохранить профиль</button>
+                    </form>
                 </div>
-                <button type="submit" class="btn btn-outline-dark px-4 shadow-sm">Сохранить логин и почту</button>
+            </div>
+        </div>
+
+        <!-- Безопастность -->
+        <div class="accordion-item border-0 border-bottom">
+            <h2 class="accordion-header" id="headingPassword">
+                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#collapsePassword">
+                    Безопасность (Смена пароля)
+                </button>
+            </h2>
+            <div id="collapsePassword" class="accordion-collapse collapse" data-bs-parent="#settingsAccordion">
+                <div class="accordion-body">
+                    <h6 class="fw-bold mb-3 text-secondary">Вариант 1: Знаю старый пароль</h6>
+                    <form method="post" class="mb-4 border-bottom pb-4">
+                        {% csrf_token %}
+                        {% for field in password_form %}
+                            <div class="mb-2">
+                                <label class="form-label small">{{ field.label }}</label>
+                                <input type="{{ field.field.widget.input_type }}" name="{{ field.html_name }}" class="form-control {% if field.errors %}is-invalid{% endif %}" required>
+                                {% for error in field.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+                            </div>
+                        {% endfor %}
+                        <button type="submit" name="change_password" value="1" class="btn btn-outline-dark btn-sm">Обновить пароль</button>
+                    </form>
+                    <h6 class="fw-bold mb-3 text-secondary">Вариант 2: Не помню старый пароль</h6>
+                    <form method="post">
+                        {% csrf_token %}
+                        <div class="mb-2 d-flex gap-2 align-items-center">
+                            <button type="button" id="sendPassOtpBtn" class="btn btn-outline-dark btn-sm">Отправить код на мою почту</button>
+                            <span id="passOtpMsg" class="small fw-semibold"></span>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small">Код из письма</label>
+                            <input type="text" name="otp_code_password" class="form-control" required>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small">Новый пароль (мин. 8 символов)</label>
+                            <input type="password" name="new_password_otp" class="form-control" required minlength="8">
+                        </div>
+                        <button type="submit" name="change_password_otp" value="1" class="btn btn-outline-dark btn-sm">Сменить пароль по коду</button>
+                    </form>
+
+                </div>
             </div>
         </div>
 
         <!-- Кастомизация -->
-        <div class="card shadow-sm mb-4">
-            <div class="card-header bg-white fw-bold text-secondary pt-3 pb-2 border-bottom-0">
-                Кастомизация отображения
-            </div>
-            <div class="card-body pt-0">
-                
-                <!-- Мои -->
-                <h6 class="text-primary fw-bold mb-3 mt-4"> Мои товары и посты (в личном профиле)</h6>
-                <div class="row g-3 mb-4">
-                    <div class="col-md-6">
-                        <div class="p-3 bg-light rounded-3 h-100 border">
-                            <label class="form-label small text-muted mb-1">{{ form.profile_products_nav.label }}</label>
-                            {{ form.profile_products_nav }}
+        <div class="accordion-item border-0">
+            <h2 class="accordion-header" id="headingCustom">
+                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#collapseCustom">
+                    Отображение разделов сайта
+                </button>
+            </h2>
+            <div id="collapseCustom" class="accordion-collapse collapse" data-bs-parent="#settingsAccordion">
+                <div class="accordion-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        <h6 class="fw-bold mb-3 mt-2 text-secondary">Мои товары и посты</h6>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6"><label class="form-label small text-muted">{{ form.profile_products_nav.label }}</label>{{ form.profile_products_nav }}</div>
+                            <div class="col-md-6"><label class="form-label small text-muted">{{ form.profile_posts_nav.label }}</label>{{ form.profile_posts_nav }}</div>
                         </div>
-                    </div>
-                    <div class="col-md-6">
-                        <div class="p-3 bg-light rounded-3 h-100 border">
-                            <label class="form-label small text-muted mb-1">{{ form.profile_posts_nav.label }}</label>
-                            {{ form.profile_posts_nav }}
-                        </div>
-                    </div>
-                </div>
 
-                <!-- Избранное -->
-                <h6 class="text-danger fw-bold mb-3 mt-4"> Избранные товары и посты (в личном профиле)</h6>
-                <div class="row g-3 mb-4">
-                    <div class="col-md-6">
-                        <div class="p-3 bg-light rounded-3 h-100 border">
-                            <label class="form-label small text-muted mb-1">{{ form.profile_fav_products_nav.label }}</label>
-                            {{ form.profile_fav_products_nav }}
+                        <h6 class="fw-bold mb-3 text-secondary">Избранные товары и посты</h6>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6"><label class="form-label small text-muted">{{ form.profile_fav_products_nav.label }}</label>{{ form.profile_fav_products_nav }}</div>
+                            <div class="col-md-6"><label class="form-label small text-muted">{{ form.profile_fav_posts_nav.label }}</label>{{ form.profile_fav_posts_nav }}</div>
                         </div>
-                    </div>
-                    <div class="col-md-6">
-                        <div class="p-3 bg-light rounded-3 h-100 border">
-                            <label class="form-label small text-muted mb-1">{{ form.profile_fav_posts_nav.label }}</label>
-                            {{ form.profile_fav_posts_nav }}
-                        </div>
-                    </div>
-                </div>
 
-                <!-- Настройки страниц сайта -->
-                <h6 class="text-success fw-bold mb-3 mt-4"> На страницах сайта (общая лента)</h6>
-                <div class="row g-3 mb-4">
-                    <div class="col-md-4">
-                        <div class="p-3 bg-light rounded-3 h-100 border">
-                            <label class="form-label small text-muted mb-1">{{ form.site_products_nav.label }}</label>
-                            {{ form.site_products_nav }}
+                        <h6 class="fw-bold mb-3 text-secondary">Общая лента на сайте</h6>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-4"><label class="form-label small text-muted">{{ form.site_products_nav.label }}</label>{{ form.site_products_nav }}</div>
+                            <div class="col-md-4"><label class="form-label small text-muted">{{ form.site_posts_nav.label }}</label>{{ form.site_posts_nav }}</div>
+                            <div class="col-md-4"><label class="form-label small text-muted">{{ form.site_comments_nav.label }}</label>{{ form.site_comments_nav }}</div>
                         </div>
-                    </div>
-                    <div class="col-md-4">
-                        <div class="p-3 bg-light rounded-3 h-100 border">
-                            <label class="form-label small text-muted mb-1">{{ form.site_posts_nav.label }}</label>
-                            {{ form.site_posts_nav }}
-                        </div>
-                    </div>
-                    <div class="col-md-4">
-                        <div class="p-3 bg-light rounded-3 h-100 border">
-                            <label class="form-label small text-muted mb-1">{{ form.site_comments_nav.label }}</label>
-                            {{ form.site_comments_nav }}
-                        </div>
-                    </div>
+                        <button type="submit" class="btn btn-outline-dark px-4">Сохранить</button>
+                    </form>
                 </div>
-                <button type="submit" class="btn btn-outline-dark mt-4 px-4 shadow-sm">Сохранить изменения</button>
             </div>
         </div>
-    </form>
 
+    </div>
 </div>
+
+<!-- Для AJAX отправки кодов -->
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+    //  Отправка на новую почту
+    document.getElementById('sendEmailOtpBtn')?.addEventListener('click', function() {
+        const newEmail = document.querySelector('input[name="email"]').value;
+        const msg = document.getElementById('emailOtpMsg');
+        
+        fetch("{% url 'users:send_email_change_otp' %}", {
+            method: 'POST',
+            headers: {'X-CSRFToken': csrfToken, 'X-Requested-With': 'XMLHttpRequest'},
+            body: new URLSearchParams({'new_email': newEmail})
+        })
+        .then(r => r.json()).then(data => {
+            msg.innerHTML = data.status === 'success' ? `<span class="text-success">${data.message}</span>` : `<span class="text-danger">${data.message}</span>`;
+        });
+    });
+
+    //  Отправка кода для сброса пароля
+    document.getElementById('sendPassOtpBtn')?.addEventListener('click', function() {
+        const msg = document.getElementById('passOtpMsg');
+        
+        fetch("{% url 'users:send_password_reset_otp' %}", {
+            method: 'POST',
+            headers: {'X-CSRFToken': csrfToken, 'X-Requested-With': 'XMLHttpRequest'}
+        })
+        .then(r => r.json()).then(data => {
+            msg.innerHTML = data.status === 'success' ? `<span class="text-success">${data.message}</span>` : `<span class="text-danger">${data.message}</span>`;
+        });
+    });
+});
+</script>
 {% endblock page_content %}
