@@ -1,6 +1,7 @@
+import time
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth import get_user_model, update_session_auth_hash
+from django.contrib.auth import get_user_model, update_session_auth_hash, logout
 from django.contrib.auth.forms import PasswordChangeForm
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.views import LoginView as BaseLoginView, LogoutView as BaseLogoutView
@@ -14,9 +15,10 @@ from django.views import View
 from django.core.mail import send_mail
 from django.views.decorators.http import require_POST
 import random
+from django_ratelimit.decorators import ratelimit
 from apps.users.forms import CustomAuthenticationForm, ProfileSettingsForm, CustomUserCreationForm
 from .models import Profile
-from django.contrib.auth import logout
+from altcha import verify_solution
 User = get_user_model()
 
 class RegisterView(CreateView):
@@ -24,14 +26,23 @@ class RegisterView(CreateView):
     form_class = CustomUserCreationForm
     success_url = reverse_lazy('users:login')
 
+    def get(self, request, *args, **kwargs):
+        request.session['registration_form_loaded_at'] = time.time()
+        return super().get(request, *args, **kwargs)
+
     def form_valid(self, form):
+        
+
         otp_code = form.cleaned_data.get('otp_code')
         session_otp = self.request.session.get('registration_otp')
         if not otp_code or str(otp_code) != str(session_otp):
             form.add_error('otp_code', 'Неверный код подтверждения.')
             return self.form_invalid(form)
+
         response = super().form_valid(form)
         del self.request.session['registration_otp']
+        if 'registration_form_loaded_at' in self.request.session:
+            del self.request.session['registration_form_loaded_at']
         messages.success(self.request, "Почта подтверждена! Теперь вы можете войти.")
         return response
 
@@ -192,7 +203,6 @@ class SettingsView(LoginRequiredMixin, UpdateView):
         
         return self.form_invalid(form)
 
-
 class AvatarUploadView(LoginRequiredMixin, View):
     def post(self, request):
         profile, _ = Profile.objects.get_or_create(user=request.user)
@@ -215,7 +225,6 @@ class AvatarUploadView(LoginRequiredMixin, View):
         profile.avatar = file; profile.save(); messages.success(request, 'Аватар обновлён.'); return redirect('users:settings')
 
 class DeleteAccountView(LoginRequiredMixin, View):
-    
     def post(self, request, *args, **kwargs):
         password = request.POST.get('password_confirm')
         
@@ -235,16 +244,37 @@ class DeleteAccountView(LoginRequiredMixin, View):
         return redirect('blog:home_page')
 
 @require_POST
+@ratelimit(key='ip', rate='3/d', method='POST', block=True)
+@ratelimit(key='post:email', rate='1/2m', method='POST', block=True) 
 def send_otp_view(request):
+    loaded_at = request.session.get('registration_form_loaded_at')
+    if not loaded_at or (time.time() - loaded_at) < 3.0:
+        return JsonResponse({'status': 'error', 'message': 'Пожалуйста, не так быстро. Подождите пару секунд.'})
+
     email = request.POST.get('email')
-    if not email: return JsonResponse({'status': 'error', 'message': 'Введите email'})
+    altcha_token = request.POST.get('altcha')
+
+    if not email: 
+        return JsonResponse({'status': 'error', 'message': 'Введите email'})
+    # Проверяем капчу перед отправкой письма
+    if not altcha_token:
+        return JsonResponse({'status': 'error', 'message': 'Подтвердите, что вы не робот.'})
+    
+    try:
+        result = verify_solution(altcha_token, hmac_secret=settings.ALTCHA_HMAC_KEY)
+        if not result.verified:
+            return JsonResponse({'status': 'error', 'message': 'Неверный токен капчи.'})
+    except Exception as e:
+        return JsonResponse({'status': 'error', 'message': f'Ошибка капчи: {e}'})
+
     otp = str(random.randint(100000, 999999))
     request.session['registration_otp'] = otp
     try:
         send_mail('Подтверждение регистрации', f'Ваш код: {otp}', settings.DEFAULT_FROM_EMAIL, [email], fail_silently=False)
         return JsonResponse({'status': 'success', 'message': 'Код отправлен на почту!'})
     except Exception as e:
-        return JsonResponse({'status': 'error', 'message': f'Ошибка: {e}'})
+        return JsonResponse({'status': 'error', 'message': f'Ошибка отправки: {e}'})
+
 
 @require_POST
 def send_email_change_otp(request):

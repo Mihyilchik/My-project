@@ -1,11 +1,13 @@
 from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm 
+from django_altcha_widget import AltchaField 
+from disposable_email_domains import blocklist as disposable_blocklist
+from django.urls import reverse_lazy
 from .models import Profile
 
 User = get_user_model()
 
-# --- Форма авторизации ---
 class CustomAuthenticationForm(AuthenticationForm):
     def __init__(self, request=None, *args, **kwargs):
         super().__init__(request, *args, **kwargs)
@@ -20,7 +22,6 @@ class CustomAuthenticationForm(AuthenticationForm):
             )
         })
 
-# --- Форма регистрации ---
 class CustomUserCreationForm(UserCreationForm):
     username = forms.CharField(
         max_length=20, 
@@ -40,9 +41,25 @@ class CustomUserCreationForm(UserCreationForm):
         widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Например: 123456'})
     )
 
+    captcha = AltchaField(
+    display="overlay",
+    auto="off", 
+    challenge=reverse_lazy("users:altcha_challenge"),
+    debug=True,
+    
+    hideLogo=True,   
+    hideFooter=True,  
+)
+
+    website_url = forms.CharField(
+        required=False,
+        widget=forms.HiddenInput(attrs={'style': 'display:none;', 'autocomplete': 'off'}),
+        label=''
+    )
+
     class Meta(UserCreationForm.Meta):
         model = User
-        fields = ('username', 'email', 'otp_code')
+        fields = ('username', 'email', 'otp_code', 'captcha')
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -53,33 +70,24 @@ class CustomUserCreationForm(UserCreationForm):
         email = self.cleaned_data.get('email')
         if User.objects.filter(email=email).exists():
             raise forms.ValidationError("Пользователь с такой почтой уже существует.")
+        
+        domain = email.split('@')[-1].lower()
+        if domain in disposable_blocklist:
+            raise forms.ValidationError("Регистрация с одноразовых почтовых ящиков запрещена.")
+        
         return email
 
-# --- Форма настроек ---
+    def clean_website_url(self):
+        website_url = self.cleaned_data.get('website_url')
+        if website_url:
+            raise forms.ValidationError("Обнаружена автоматическая активность.")
+        return website_url
+
 class ProfileSettingsForm(forms.ModelForm):
-    username = forms.CharField(
-        max_length=20,
-        label='Имя пользователя (Логин)',
-        widget=forms.TextInput(attrs={'class': 'form-control'})
-    )
-    
-    email = forms.EmailField(
-        required=True, 
-        label='Email',
-        widget=forms.EmailInput(attrs={'class': 'form-control'})
-    )
-    
-    current_password = forms.CharField(
-        required=False,
-        label='Текущий пароль (для подтверждения смены логина или почты)',
-        widget=forms.PasswordInput(attrs={'class': 'form-control'})
-    )
-    email_otp = forms.CharField(
-        required=False,
-        label='Код подтверждения (если меняете почту)',
-        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': '6-значный код'})
-    )
-    
+    username = forms.CharField(max_length=20, label='Имя пользователя (Логин)', widget=forms.TextInput(attrs={'class': 'form-control'}))
+    email = forms.EmailField(required=True, label='Email', widget=forms.EmailInput(attrs={'class': 'form-control'}))
+    current_password = forms.CharField(required=False, label='Текущий пароль', widget=forms.PasswordInput(attrs={'class': 'form-control'}))
+    email_otp = forms.CharField(required=False, label='Код подтверждения', widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': '6-значный код'}))
     profile_products_nav = forms.ChoiceField(choices=Profile.PAGINATION_CHOICES, label='Товары в профиле', widget=forms.Select(attrs={'class': 'form-select'}))
     profile_posts_nav = forms.ChoiceField(choices=Profile.PAGINATION_CHOICES, label='Посты в профиле', widget=forms.Select(attrs={'class': 'form-select'}))
     profile_fav_products_nav = forms.ChoiceField(choices=Profile.PAGINATION_CHOICES, label='Избранные товары', widget=forms.Select(attrs={'class': 'form-select'}))
@@ -90,10 +98,7 @@ class ProfileSettingsForm(forms.ModelForm):
 
     class Meta:
         model = Profile
-        fields = [
-            'profile_products_nav', 'profile_posts_nav', 'profile_fav_products_nav',
-            'profile_fav_posts_nav', 'site_products_nav', 'site_posts_nav', 'site_comments_nav'
-        ] 
+        fields = ['profile_products_nav', 'profile_posts_nav', 'profile_fav_products_nav', 'profile_fav_posts_nav', 'site_products_nav', 'site_posts_nav', 'site_comments_nav'] 
 
     def __init__(self, *args, **kwargs):
         self.user = kwargs.pop('user', None)
@@ -110,30 +115,19 @@ class ProfileSettingsForm(forms.ModelForm):
 
         if self.user:
             if username != self.user.username:
-                if not current_password:
-                    self.add_error('current_password', "Введите пароль, чтобы изменить логин.")
-                elif not self.user.check_password(current_password):
-                    self.add_error('current_password', "Неверный текущий пароль.")
-                
-                if User.objects.filter(username=username).exclude(pk=self.user.pk).exists():
-                    self.add_error('username', "Это имя пользователя уже занято.")
-
+                if not current_password: self.add_error('current_password', "Введите пароль, чтобы изменить логин.")
+                elif not self.user.check_password(current_password): self.add_error('current_password', "Неверный текущий пароль.")
+                if User.objects.filter(username=username).exclude(pk=self.user.pk).exists(): self.add_error('username', "Это имя пользователя уже занято.")
             if email != self.user.email:
-                if not current_password:
-                    self.add_error('current_password', "Введите пароль, чтобы изменить почту.")
-                elif not self.user.check_password(current_password):
-                    self.add_error('current_password', "Неверный текущий пароль.")
-                
-                if User.objects.filter(email=email).exclude(pk=self.user.pk).exists():
-                    self.add_error('email', "Эта почта уже используется.")
-
+                if not current_password: self.add_error('current_password', "Введите пароль, чтобы изменить почту.")
+                elif not self.user.check_password(current_password): self.add_error('current_password', "Неверный текущий пароль.")
+                if User.objects.filter(email=email).exclude(pk=self.user.pk).exists(): self.add_error('email', "Эта почта уже используется.")
         return cleaned_data
 
     def save(self, commit=True):
         profile = super().save(commit=False)
         profile.user.username = self.cleaned_data.get('username')
         profile.user.email = self.cleaned_data.get('email')
-        
         if commit:
             profile.user.save()
             profile.save()

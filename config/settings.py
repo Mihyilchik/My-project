@@ -52,6 +52,9 @@ INSTALLED_APPS = [
     'django_bootstrap_icons',
     'django_extensions',
     'django_otp',
+    'django_altcha_widget',
+    'django_ratelimit',
+    'honeypot',
 
     # собственные
     'apps.blog',
@@ -113,8 +116,15 @@ YOOKASSA_SECRET_KEY = os.getenv('YOOKASSA_SECRET_KEY')
 # Data для выбора адреса
 DADATA_API_KEY = os.getenv('DADATA_API_KEY')
 
-# Password validation
-# https://docs.djangoproject.com/en/6.1/ref/settings/#auth-password-validators
+# ALTCHA для защиты от додос атак
+ALTCHA_HMAC_KEY = os.getenv('ALTCHA_HMAC_KEY')
+HONEYPOT_FIELD_NAME = 'website_url'
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.redis.RedisCache',
+        'LOCATION': os.getenv('REDIS_URL', 'redis://127.0.0.1:6379/1'),
+    }
+}
 
 AUTH_PASSWORD_VALIDATORS = [
     {

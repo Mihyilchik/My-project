@@ -7,12 +7,22 @@
 {% endblock page_title %}
 
 {% block page_content %}
+{{ form.media }}
+
+<style>
+    /* Скрывание honeypot-поле */
+    #id_website_url { display: none !important; }
+</style>
+
 <div class="container mt-4 mb-5">
     <div class="row justify-content-center">
         <div class="col-md-8 col-lg-6">
             <form method="POST" id="registerForm">
                 {% csrf_token %}
                 <h1 class="text-center mb-4">Регистрация</h1>
+
+                {{ form.website_url }}
+
                 <!-- Имя пользователя -->
                 <div class="mb-3">
                     <label for="{{ form.username.id_for_label }}" class="form-label fw-semibold">{{ form.username.label }}</label>
@@ -22,24 +32,22 @@
                     {% endif %}
                 </div>
 
-                <!--  Email и кнопка -->
+                <!-- Email и кнопка -->
                 <div class="mb-3">
                     <label for="{{ form.email.id_for_label }}" class="form-label fw-semibold">{{ form.email.label }}</label>
                     {{ form.email }}
-                    
                     <div class="mt-2 d-flex align-items-center gap-2">
                         <button class="btn btn-dark btn-sm px-3" type="button" id="sendCodeBtn">
                             Отправить код
                         </button>
                         <div id="otpMessage" class="small fw-semibold"></div>
                     </div>
-                    
                     {% if form.email.errors %}
                         <div class="text-danger small mt-1">{{ form.email.errors.0 }}</div>
                     {% endif %}
                 </div>
 
-                <!--  Код подтверждения -->
+                <!-- Код подтверждения -->
                 <div class="mb-3">
                     <label for="{{ form.otp_code.id_for_label }}" class="form-label fw-semibold">{{ form.otp_code.label }}</label>
                     {{ form.otp_code }}
@@ -66,7 +74,7 @@
                     {% endif %}
                 </div>
 
-                <!-- Пароль второй -->
+                <!-- Подтверждение пароля -->
                 <div class="mb-3">
                     <label for="id_password2" class="form-label fw-semibold">Подтверждение пароля</label>
                     <div class="input-group">
@@ -81,61 +89,79 @@
                     {% endif %}
                 </div>
 
-                <button type="submit" class="btn btn-dark w-100 mt-4 py-2 fw-bold">Создать аккаунт</button>
+                <!-- Поле ALTCHA -->
+                <div class="mb-3">
+                    {{ form.captcha }}
+                    {% if form.captcha.errors %}
+                        <div class="text-danger small mt-1">{{ form.captcha.errors.0 }}</div>
+                    {% endif %}
+                </div>
+
+                <!-- Кнопка отправки -->
+                <button type="submit" class="btn btn-dark w-100 mt-4 py-2 fw-bold" id="submitBtn">
+                    Создать аккаунт
+                </button>
             </form>
         </div>
     </div>
 </div>
 
-<!-- Скрипты -->
 <script>
     document.addEventListener("DOMContentLoaded", function() {
-        // ---  Логика отправки кода ---
+        // --- 1. Логика с защитой токенов для почты ---
         const sendBtn = document.getElementById('sendCodeBtn');
         const emailInput = document.querySelector('input[name="email"]');
         const msgDiv = document.getElementById('otpMessage');
         const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
 
-        sendBtn.addEventListener('click', function() {
-            const email = emailInput.value;
-            if (!email) {
-                msgDiv.innerHTML = '<span class="text-danger">Введите Email</span>';
-                return;
-            }
+        if (sendBtn) {
+            sendBtn.addEventListener('click', function() {
+                const email = emailInput.value;
+                if (!email) {
+                    msgDiv.innerHTML = '<span class="text-danger">Введите Email</span>';
+                    return;
+                }
 
-            sendBtn.disabled = true;
-            sendBtn.textContent = 'Отправка...';
-            msgDiv.innerHTML = '';
+                const altchaWidget = document.querySelector('altcha-widget');
+                const altchaToken = altchaWidget ? altchaWidget.value : null;
 
-            const formData = new FormData();
-            formData.append('email', email);
+                if (!altchaToken) {
+                    msgDiv.innerHTML = '<span class="text-danger">Сначала пройдите проверку на робота!</span>';
+                    return; 
+                }
 
-            fetch("{% url 'users:send_otp' %}", {
-                method: 'POST',
-                headers: {
-                    'X-CSRFToken': csrfToken,
-                    'X-Requested-With': 'XMLHttpRequest'
-                },
-                body: formData
-            })
-            .then(response => response.json())
-            .then(data => {
-                if (data.status === 'success') {
-                    msgDiv.innerHTML = `<span class="text-success">${data.message}</span>`;
-                } else {
-                    msgDiv.innerHTML = `<span class="text-danger">${data.message}</span>`;
+                sendBtn.disabled = true;
+                sendBtn.textContent = 'Отправка...';
+                msgDiv.innerHTML = '';
+
+                const formData = new FormData();
+                formData.append('email', email);
+                formData.append('altcha', altchaToken); 
+
+                fetch("{% url 'users:send_otp' %}", {
+                    method: 'POST',
+                    headers: { 'X-CSRFToken': csrfToken, 'X-Requested-With': 'XMLHttpRequest' },
+                    body: formData
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        msgDiv.innerHTML = `<span class="text-success">${data.message}</span>`;
+                    } else {
+                        msgDiv.innerHTML = `<span class="text-danger">${data.message}</span>`;
+                        sendBtn.disabled = false;
+                        sendBtn.textContent = 'Отправить код';
+                    }
+                })
+                .catch(error => {
+                    msgDiv.innerHTML = '<span class="text-danger">Ошибка сети</span>';
                     sendBtn.disabled = false;
                     sendBtn.textContent = 'Отправить код';
-                }
-            })
-            .catch(error => {
-                msgDiv.innerHTML = '<span class="text-danger">Ошибка сети</span>';
-                sendBtn.disabled = false;
-                sendBtn.textContent = 'Отправить код';
+                });
             });
-        });
+        }
 
-        // ---  Логика Глазика  ---
+        // ---  Логика глазика (показать/скрыть пароль) ---
         document.querySelectorAll('.toggle-password').forEach(button => {
             button.addEventListener('click', function() {
                 const targetId = this.getAttribute('data-target');
@@ -146,14 +172,57 @@
                 if (input.type === 'password') {
                     input.type = 'text';
                     iconEye.classList.add('d-none');
-                    iconEyeSlash.classList.remove('d-none'); 
+                    iconEyeSlash.classList.remove('d-none');
                 } else {
                     input.type = 'password';
-                    iconEye.classList.remove('d-none'); 
+                    iconEye.classList.remove('d-none');
                     iconEyeSlash.classList.add('d-none');
                 }
             });
         });
+
+        // --- скрытие крестика ---
+        const altchaWidget = document.querySelector('altcha-widget');
+        if (altchaWidget) {
+            if (typeof altchaWidget.show === 'function') {
+                altchaWidget.show();
+            }
+            const killCross = () => {
+                const scan = (root) => {
+                    root.querySelectorAll('button, a, div[role="button"], span').forEach(el => {
+                        const text = (el.innerHTML || '').toLowerCase();
+                        const label = (el.getAttribute('aria-label') || '').toLowerCase();
+                        const title = (el.getAttribute('title') || '').toLowerCase();
+                        const className = (el.className || '').toString().toLowerCase();
+
+                        if (
+                            label.includes('close') || label.includes('закрыть') ||
+                            title.includes('close') || title.includes('закрыть') ||
+                            className.includes('close') ||
+                            text === '×' || text === '✕' || text === 'x'
+                        ) {
+                            if (el.getAttribute('role') !== 'checkbox' && el.type !== 'checkbox') {
+                                el.style.setProperty('display', 'none', 'important');
+                                el.style.setProperty('pointer-events', 'none', 'important');
+                            }
+                        }
+                    });
+                    root.querySelectorAll('*').forEach(el => {
+                        if (el.shadowRoot) scan(el.shadowRoot);
+                    });
+                };
+                scan(altchaWidget);
+                if (altchaWidget.shadowRoot) scan(altchaWidget.shadowRoot);
+            };
+
+            setInterval(killCross, 100);
+
+            altchaWidget.addEventListener('statechange', (ev) => {
+                if (ev.detail && ev.detail.state === 'verified') {
+                    altchaWidget.hide();
+                }
+            });
+        }
     });
 </script>
 {% endblock page_content %}
