@@ -64,6 +64,8 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    'apps.users.middleware.BlockIPMiddleware',
+    'django.middleware.security.SecurityMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.locale.LocaleMiddleware',
@@ -116,13 +118,17 @@ YOOKASSA_SECRET_KEY = os.getenv('YOOKASSA_SECRET_KEY')
 # Data для выбора адреса
 DADATA_API_KEY = os.getenv('DADATA_API_KEY')
 
+# Telegtam-bot
+TELEGRAM_BOT_TOKEN = os.getenv('TELEGRAM_BOT_TOKEN')
+
 # ALTCHA для защиты от додос атак
 ALTCHA_HMAC_KEY = os.getenv('ALTCHA_HMAC_KEY')
 HONEYPOT_FIELD_NAME = 'website_url'
+# потом на деплое CACHES нужно поменять
 CACHES = {
     'default': {
-        'BACKEND': 'django.core.cache.backends.redis.RedisCache',
-        'LOCATION': os.getenv('REDIS_URL', 'redis://127.0.0.1:6379/1'),
+        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+        'LOCATION': 'unique-snowflake',
     }
 }
 
@@ -198,9 +204,15 @@ UNFOLD = {
     "SITE_HEADER": "Панель управления",
 }
 
+# чтобы Django игнорировал капризы django-ratelimit
+SILENCED_SYSTEM_CHECKS = [
+    'django_ratelimit.E003',
+    'django_ratelimit.W001',
+]
+
 # DJANGO-AXES
 AXES_FAILURE_LIMIT = 5
-AXES_COOLOFF_TIME = timedelta(minutes=15)
+AXES_COOLOFF_TIME = timedelta(hours=1)
 
 AXES_LOCKOUT_TEMPLATE = 'users/pages/lockout.html'
 

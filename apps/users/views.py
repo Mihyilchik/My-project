@@ -10,15 +10,17 @@ from django.shortcuts import render, redirect
 from django.urls import reverse_lazy
 from django.views.generic import CreateView, DetailView, UpdateView
 from django.template.loader import render_to_string
-from django.http import JsonResponse
+from django.http import JsonResponse, HttpResponseForbidden
 from django.views import View
 from django.core.mail import send_mail
 from django.views.decorators.http import require_POST
 import random
 from django_ratelimit.decorators import ratelimit
 from apps.users.forms import CustomAuthenticationForm, ProfileSettingsForm, CustomUserCreationForm
-from .models import Profile
+from .models import Profile, BlockedIP
 from altcha import verify_solution
+from .telegram_utils import send_telegram_message
+from django.core.cache import cache
 User = get_user_model()
 
 class RegisterView(CreateView):
@@ -31,8 +33,6 @@ class RegisterView(CreateView):
         return super().get(request, *args, **kwargs)
 
     def form_valid(self, form):
-        
-
         otp_code = form.cleaned_data.get('otp_code')
         session_otp = self.request.session.get('registration_otp')
         if not otp_code or str(otp_code) != str(session_otp):
@@ -45,6 +45,19 @@ class RegisterView(CreateView):
             del self.request.session['registration_form_loaded_at']
         messages.success(self.request, "Почта подтверждена! Теперь вы можете войти.")
         return response
+
+    def form_invalid(self, form):
+        website_url = self.request.POST.get('website_url')
+        
+        if website_url:
+            ip = self.request.META.get('REMOTE_ADDR')
+            BlockedIP.objects.get_or_create(
+                ip_address=ip, 
+                defaults={'reason': 'Honeypot triggered (website_url filled)'}
+            )
+            return HttpResponseForbidden("Доступ запрещен. Вы забанены.")
+
+        return super().form_invalid(form)
 
 class LoginView(BaseLoginView):
     template_name = 'users/pages/login.html'
@@ -142,6 +155,10 @@ class SettingsView(LoginRequiredMixin, UpdateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        profile = self.object
+        bot_username = "Rumo_site_bot"
+        context['telegram_link'] = f"https://t.me/{bot_username}?start={profile.telegram_link_token}"
+
         if self.request.method == 'POST' and 'change_password' in self.request.POST:
             context['password_form'] = PasswordChangeForm(user=self.request.user, data=self.request.POST)
         else:
@@ -256,7 +273,6 @@ def send_otp_view(request):
 
     if not email: 
         return JsonResponse({'status': 'error', 'message': 'Введите email'})
-    # Проверяем капчу перед отправкой письма
     if not altcha_token:
         return JsonResponse({'status': 'error', 'message': 'Подтвердите, что вы не робот.'})
     
@@ -279,26 +295,94 @@ def send_otp_view(request):
 @require_POST
 def send_email_change_otp(request):
     new_email = request.POST.get('new_email')
-    if not new_email: return JsonResponse({'status': 'error', 'message': 'Введите новый email'})
-    if User.objects.filter(email=new_email).exists(): return JsonResponse({'status': 'error', 'message': 'Этот email уже занят'})
+    selected_method = request.POST.get('notification_method') 
 
+    if selected_method in ['email', 'telegram']:
+        request.user.profile.notification_method = selected_method
+        request.user.profile.save()
+
+    if not new_email: 
+        return JsonResponse({'status': 'error', 'message': 'Введите новый email'})
+    if User.objects.filter(email=new_email).exists(): 
+        return JsonResponse({'status': 'error', 'message': 'Этот email уже занят'})
+
+    profile = request.user.profile
     otp = str(random.randint(100000, 999999))
-    request.session['email_change_otp'] = otp
-    request.session['pending_new_email'] = new_email
-    try:
-        send_mail('Смена почты', f'Код для привязки этой почты: {otp}', settings.DEFAULT_FROM_EMAIL, [new_email], fail_silently=False)
-        return JsonResponse({'status': 'success', 'message': 'Код отправлен на новую почту!'})
-    except Exception as e:
-        return JsonResponse({'status': 'error', 'message': f'Ошибка: {e}'})
+    
+    if profile.notification_method == 'telegram' and profile.telegram_chat_id:
+        request.session['email_change_otp'] = otp
+        request.session['pending_new_email'] = new_email
+        
+        success = send_telegram_message(
+            profile.telegram_chat_id, 
+            f" <b>Смена почты</b>\n\nВаш код для привязки новой почты <b>{new_email}</b>: <code>{otp}</code>"
+        )
+        if success:
+            return JsonResponse({'status': 'success', 'message': 'Код отправлен в Telegram!'})
+        else:
+            return JsonResponse({'status': 'error', 'message': 'Ошибка отправки в Telegram. Проверьте Chat ID.'})
+            
+    else:
+        cache_key = f'email_change_otp_limit_{request.user.id}'
+        
+        if cache.get(cache_key):
+            return JsonResponse({'status': 'error', 'message': 'Код на почту можно запрашивать не чаще 1 раза в день. Используйте Telegram.'})
+            
+        request.session['email_change_otp'] = otp
+        request.session['pending_new_email'] = new_email
+        
+        try:
+            send_mail('Смена почты', f'Код для привязки этой почты: {otp}', settings.DEFAULT_FROM_EMAIL, [new_email], fail_silently=False)
+            cache.set(cache_key, True, timeout=86400) 
+            return JsonResponse({'status': 'success', 'message': 'Код отправлен на новую почту!'})
+        except Exception as e:
+            return JsonResponse({'status': 'error', 'message': f'Ошибка: {e}'})
+
 
 @require_POST
 def send_password_reset_otp(request):
-    user = request.user
-    if not user.is_authenticated or not user.email: return JsonResponse({'status': 'error', 'message': 'Нет привязанной почты'})
+    selected_method = request.POST.get('notification_method') 
+    
+    if selected_method in ['email', 'telegram']:
+        request.user.profile.notification_method = selected_method
+        request.user.profile.save()
+        
+    user = request.user 
+    profile = user.profile
     otp = str(random.randint(100000, 999999))
-    request.session['password_reset_otp'] = otp
-    try:
-        send_mail('Сброс пароля', f'Код для смены пароля: {otp}', settings.DEFAULT_FROM_EMAIL, [user.email], fail_silently=False)
-        return JsonResponse({'status': 'success', 'message': 'Код отправлен на вашу почту!'})
-    except Exception as e:
-        return JsonResponse({'status': 'error', 'message': f'Ошибка: {e}'})
+    
+    if profile.notification_method == 'telegram' and profile.telegram_chat_id:
+        request.session['password_reset_otp'] = otp
+        
+        success = send_telegram_message(
+            profile.telegram_chat_id, 
+            f"🔐 <b>Сброс пароля</b>\n\nВаш код для смены пароля на сайте: <code>{otp}</code>"
+        )
+        if success:
+            return JsonResponse({'status': 'success', 'message': 'Код отправлен в Telegram!'})
+        else:
+            return JsonResponse({'status': 'error', 'message': 'Ошибка отправки в Telegram. Проверьте Chat ID.'})
+            
+    else:
+        if not user.email:
+            return JsonResponse({'status': 'error', 'message': 'Нет привязанной почты'})
+            
+        cache_key = f'password_reset_otp_limit_{request.user.id}'
+        
+        if cache.get(cache_key):
+            return JsonResponse({'status': 'error', 'message': 'Код на почту можно запрашивать не чаще 1 раза в день. Используйте Telegram.'})
+            
+        request.session['password_reset_otp'] = otp
+        
+        try:
+            send_mail(
+                'Сброс пароля', 
+                f'Код для смены пароля: {otp}', 
+                settings.DEFAULT_FROM_EMAIL, 
+                [user.email], 
+                fail_silently=False
+            )
+            cache.set(cache_key, True, timeout=86400)
+            return JsonResponse({'status': 'success', 'message': 'Код отправлен на вашу почту!'})
+        except Exception as e:
+            return JsonResponse({'status': 'error', 'message': f'Ошибка: {e}'})

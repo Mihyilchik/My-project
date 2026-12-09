@@ -2,7 +2,7 @@ from django.db import models
 from django.contrib.auth import get_user_model
 from django.db.models.signals import post_save
 from django.dispatch import receiver
-
+import uuid
 User = get_user_model()
 
 class Profile(models.Model):
@@ -12,17 +12,35 @@ class Profile(models.Model):
     ]
     
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='profile')
-
+    telegram_link_token = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)
     avatar = models.ImageField(
         upload_to='avatars/', 
         null=True, 
         blank=True, 
         verbose_name='Аватар'
     )
-    
+
+    NOTIFICATION_CHOICES = [
+        ('email', 'Email'),
+        ('telegram', 'Telegram'),
+    ]
+    notification_method = models.CharField(
+        max_length=10, 
+        choices=NOTIFICATION_CHOICES, 
+        default='email', 
+        verbose_name='Способ получения кодов'
+    )
+    telegram_chat_id = models.CharField(
+        max_length=50, 
+        blank=True, 
+        null=True, 
+        verbose_name='Telegram Chat ID'
+    )
+
     # Настройки для личного профиля
     profile_products_nav = models.CharField(max_length=10, choices=PAGINATION_CHOICES, default='infinite', verbose_name='Товары в профиле')
     profile_posts_nav = models.CharField(max_length=10, choices=PAGINATION_CHOICES, default='infinite', verbose_name='Посты в профиле')
+    last_email_otp_sent = models.DateTimeField(null=True, blank=True, verbose_name="Последняя отправка кода на почту")
     
     # Настройки для избранного
     profile_fav_products_nav = models.CharField(max_length=10, choices=PAGINATION_CHOICES, default='infinite', verbose_name='Избранные товары')
@@ -35,6 +53,14 @@ class Profile(models.Model):
 
     def __str__(self):
         return f"Профиль для {self.user.username}"
+
+class BlockedIP(models.Model):
+    ip_address = models.GenericIPAddressField(unique=True, verbose_name="IP-адрес")
+    reason = models.CharField(max_length=255, blank=True, verbose_name="Причина блокировки")
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="Дата блокировки")
+
+    def __str__(self):
+        return f"{self.ip_address} ({self.reason})"
 
 @receiver(post_save, sender=User)
 def create_user_profile(sender, instance, created, **kwargs):

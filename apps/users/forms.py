@@ -96,9 +96,26 @@ class ProfileSettingsForm(forms.ModelForm):
     site_posts_nav = forms.ChoiceField(choices=Profile.PAGINATION_CHOICES, label='Посты на странице', widget=forms.Select(attrs={'class': 'form-select'}))
     site_comments_nav = forms.ChoiceField(choices=Profile.PAGINATION_CHOICES, label='Комментарии', widget=forms.Select(attrs={'class': 'form-select'}))
 
+    notification_method = forms.ChoiceField(
+        choices=Profile.NOTIFICATION_CHOICES, 
+        label='Куда присылать коды?', 
+        widget=forms.RadioSelect(attrs={'class': 'notification-toggle'})
+    )
+    telegram_chat_id = forms.CharField(
+        required=False, 
+        label='Ваш Telegram Chat ID', 
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Например: 123456789'}),
+        help_text='Узнать ID можно у бота @userinfobot'
+    )
+
     class Meta:
         model = Profile
-        fields = ['profile_products_nav', 'profile_posts_nav', 'profile_fav_products_nav', 'profile_fav_posts_nav', 'site_products_nav', 'site_posts_nav', 'site_comments_nav'] 
+        fields = [
+            'profile_products_nav', 'profile_posts_nav', 
+            'profile_fav_products_nav', 'profile_fav_posts_nav', 
+            'site_products_nav', 'site_posts_nav', 'site_comments_nav',
+            'notification_method',
+        ] 
 
     def __init__(self, *args, **kwargs):
         self.user = kwargs.pop('user', None)
@@ -106,6 +123,9 @@ class ProfileSettingsForm(forms.ModelForm):
         if self.user:
             self.fields['username'].initial = self.user.username
             self.fields['email'].initial = self.user.email 
+        if self.user and hasattr(self.user, 'profile'):
+            self.fields['notification_method'].initial = self.user.profile.notification_method
+            self.fields['telegram_chat_id'].initial = self.user.profile.telegram_chat_id
 
     def clean(self):
         cleaned_data = super().clean()
