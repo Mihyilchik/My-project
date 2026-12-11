@@ -38,18 +38,15 @@
                 </div>
                 
                 <p class="card-text text-muted mb-0" style="font-size: 0.95rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-overflow: ellipsis;">
-                    {{ product.description }}
+                    {{ product.description|striptags }}
                 </p>
-                
-                {% if product.tags.all %}
-                    <div class="d-flex align-items-center flex-wrap gap-1 mt-2">
+
+                {% if product.tags.exists %}
+                    <div class="d-flex flex-wrap mt-2">
                         {% for tag in product.tags.all %}
-                            {% if tag.slug %}
-                                <!-- Теги -->
-                                <a href="{% url 'blog:product_tag_posts' tag.slug %}" class="badge text-decoration-none fw-normal px-2 py-1 rounded-2 transition-all custom-tag position-relative z-2">#{{ tag.name }}</a>
-                            {% else %}
-                                <span class="badge text-muted fw-normal px-2 py-1 rounded-2 custom-tag-static">{{ tag.name }}</span>
-                            {% endif %}
+                            <a href="{% url 'blog:product_tag_posts' tag.slug %}" class="custom-tag position-relative z-2">
+                                #{{ tag.name }}
+                            </a>
                         {% endfor %}
                     </div>
                 {% endif %}

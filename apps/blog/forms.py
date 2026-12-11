@@ -111,6 +111,15 @@ class ProductForm(forms.ModelForm):
         required=False,
         label="Дополнительные фото (до 5 шт.)"
     )
+    def clean_tags_input(self):
+        tags_string = self.cleaned_data.get('tags_input', '') or ''
+        tag_names = [
+            tag_name.strip().lower()
+            for tag_name in tags_string.split(',')
+            if tag_name.strip()
+        ]
+        return tag_names
+
 
     class Meta:
         model = Product

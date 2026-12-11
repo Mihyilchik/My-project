@@ -124,8 +124,8 @@ class Tag(models.Model):
 
 
 class ProductTag(models.Model):
-    name = models.CharField(max_length=50, verbose_name="Название")
-    slug = models.SlugField(max_length=50, unique=True, editable=False)
+    name = models.CharField(max_length=100, verbose_name="Название") # Увеличили до 100
+    slug = models.SlugField(max_length=100, unique=True, editable=False)
 
     class Meta:
         verbose_name = "Тег для товара"
@@ -141,8 +141,11 @@ class ProductTag(models.Model):
             slug_candidate = slugify(unidecode(self.name))
             if not slug_candidate:
                 slug_candidate = "tag"
+            
+            slug_candidate = slug_candidate[:90]
+            
             if ProductTag.objects.filter(slug=slug_candidate).exists():
-                slug_candidate = f"{slug_candidate}-{uuid.uuid4().hex[:4]}"
+                slug_candidate = f"{slug_candidate[:85]}-{uuid.uuid4().hex[:4]}"
             self.slug = slug_candidate
         super().save(*args, **kwargs)
 

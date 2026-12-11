@@ -234,21 +234,18 @@ class ProductUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
             product.images.all().delete() 
             for f in files[:5]: 
                 ProductImage.objects.create(product=product, image=f)
+                
         if 'tags_input' in form.cleaned_data:
             product.tags.clear()
-            tags_string = form.cleaned_data.get('tags_input')
-            if tags_string:
-                raw_string = tags_string.replace(',', ' ')
-                tag_names = [t.strip().lower().replace('*', '') for t in raw_string.split() if t.strip()]
-                
+            tag_names = form.cleaned_data.get('tags_input', [])
+            
+            if tag_names:
                 for tag_element in tag_names:
-                    if tag_element:
-                        existing_tags = ProductTag.objects.filter(name=tag_element)
-                        if existing_tags.exists():
-                            tag = existing_tags.first()
-                        else:
-                            tag = ProductTag.objects.create(name=tag_element)
-                            product.tags.add(tag)
+                    clean_tag_name = tag_element.replace('*', '').strip()
+                    
+                    if clean_tag_name:
+                        tag, created = ProductTag.objects.get_or_create(name=clean_tag_name)
+                        product.tags.add(tag)
         
         messages.success(self.request, 'Товар успешно обновлён!')
         return redirect('blog:home_page')
