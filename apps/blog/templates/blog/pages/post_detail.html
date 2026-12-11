@@ -8,7 +8,7 @@
 
 {% block scripts %}
     <script src="{% static "js/reactions.js" %}" type="module" defer></script>
-    <script src="{% static "js/comments.js" %}?v=3" type="module" defer></script>
+    <script src="{% static "js/comments.js" %}?v=5" type="module" defer></script>
     <script src="{% static "js/gallery.js" %}" type="module" defer></script>
 {% endblock scripts %}
 
@@ -410,39 +410,35 @@
             </div>
         {% endif %}
 
-        <!-- Список комментариев -->
-        {% if comments %}
-            <div class="comments-list">
+        <!-- Список комментариев — контейнер ВСЕГДА в DOM -->
+        <div class="comments-list">
+            {% if comments %}
                 {% include 'blog/includes/comment_list.html' %}
-            </div>
+            {% endif %}
+        </div>
 
-            <!-- Блок управления загрузкой -->
-            <div class="text-center my-4">
-                {% if comments_nav_mode == 'infinite' %}
-                    <!-- Режим скрола -->
-                    {% if page_obj.has_next %}
-                        <div class="loading" 
-                                data-type="comments" 
-                                data-next-url="?page={{ page_obj.next_page_number }}">
-                            <div class="spinner-border text-primary" role="status"></div>
-                        </div>
-                    {% endif %}
-                {% else %}
-                    <!-- режим кнопки, загрузить еще -->
-                    {% if page_obj.has_next %}
-                        <button class="btn btn-primary load-more-btn" 
-                                data-type="comments" 
-                                data-next-url="?page={{ page_obj.next_page_number }}">
-                            Загрузить еще
-                        </button>
-                    {% endif %}
+        <!-- Плейсхолдер "нет комментариев" — отдельно, JS его скрывает -->
+        <div class="no-comments-placeholder text-center py-5 text-muted {% if comments %}d-none{% endif %}">
+            {% bs_icon 'chat-square-dots' size='32px' extra_classes='mb-2 d-block mx-auto text-secondary opacity-50' %}
+            Пока нет комментариев. Будьте первым!
+        </div>
+
+        {% if comments %}
+        <div class="text-center my-4">
+            {% if comments_nav_mode == 'infinite' %}
+                {% if page_obj.has_next %}
+                    <div class="loading" data-type="comments" data-next-url="?page={{ page_obj.next_page_number }}">
+                        <div class="spinner-border text-primary" role="status"></div>
+                    </div>
                 {% endif %}
-            </div>
-        {% else %}
-            <div class="text-center py-5 text-muted">
-                {% bs_icon 'chat-square-dots' size='32px' extra_classes='mb-2 d-block mx-auto text-secondary opacity-50' %}
-                Пока нет комментариев. Будьте первым!
-            </div>
+            {% else %}
+                {% if page_obj.has_next %}
+                    <button class="btn btn-primary load-more-btn" data-type="comments" data-next-url="?page={{ page_obj.next_page_number }}">
+                        Загрузить еще
+                    </button>
+                {% endif %}
+            {% endif %}
+        </div>
         {% endif %}
         
     </div>
