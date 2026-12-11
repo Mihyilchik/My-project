@@ -14,6 +14,7 @@ from django.template.loader import render_to_string
 from django.core.paginator import Paginator
 from django.views.generic import TemplateView
 import json
+from apps.users.models import UserAddress
 from django.views.decorators.csrf import csrf_exempt
 from yookassa.domain.notification import WebhookNotificationFactory
 from .payments import create_payment, check_payment_status
@@ -580,6 +581,15 @@ class UserLogoutView(LogoutView):
 class CartView(TemplateView):
     template_name = 'blog/includes/cart.html'
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['saved_address'] = None
+        if self.request.user.is_authenticated:
+            context['saved_address'] = UserAddress.objects.filter(
+                profile__user=self.request.user
+            ).first()
+        return context
+
 @require_POST
 def post_like_toggle_view(request, post_id):
     post = get_object_or_404(Post, id=post_id)
@@ -725,7 +735,22 @@ def start_payment_view(request):
             total=amount,
             status='pending'
         )
-        
+        if request.user.is_authenticated:
+            
+            from apps.users.models import UserAddress
+            user_addr, _ = UserAddress.objects.get_or_create(profile=request.user.profile)
+            user_addr.full_address = address_data.get('full', '')
+            user_addr.postal_code = address_data.get('postal_code', '')
+            user_addr.region = address_data.get('region', '')
+            user_addr.city = address_data.get('city', '')
+            user_addr.street = street
+            user_addr.house = house
+            user_addr.block = address_data.get('block', '')
+            user_addr.flat = address_data.get('flat', '')
+            user_addr.geo_lat = address_data.get('lat') or None
+            user_addr.geo_lon = address_data.get('lon') or None
+            user_addr.save()
+
         for item in cart_items:
             OrderItem.objects.create(
                 order=order,

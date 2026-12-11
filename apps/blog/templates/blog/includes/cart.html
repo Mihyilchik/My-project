@@ -59,4 +59,20 @@
         </div>
     </div>
 </div>
+{% if saved_address and saved_address.full_address %}
+<script>
+window.SAVED_ADDRESS = {
+    full:   "{{ saved_address.full_address|escapejs }}",
+    postal: "{{ saved_address.postal_code|escapejs }}",
+    region: "{{ saved_address.region|escapejs }}",
+    city:   "{{ saved_address.city|escapejs }}",
+    street: "{{ saved_address.street|escapejs }}",
+    house:  "{{ saved_address.house|escapejs }}",
+    block:  "{{ saved_address.block|escapejs }}",
+    flat:   "{{ saved_address.flat|escapejs }}",
+    lat:    "{{ saved_address.geo_lat|default:'' }}",
+    lon:    "{{ saved_address.geo_lon|default:'' }}"
+};
+</script>
+{% endif %}
 {% endblock page_content %}

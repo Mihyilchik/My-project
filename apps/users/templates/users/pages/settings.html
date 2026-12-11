@@ -57,12 +57,13 @@
     <h2 class="mb-1">Настройки аккаунта</h2>
     <p class="text-muted small mb-4">Управляйте своими личными данными и безопасностью</p>
 
-        <!-- Аватарка + Переключатель -->
+    <!-- Аватарка -->
     <div class="card shadow-sm mb-4 border-0">
-        <div class="card-header bg-white fw-bold text-secondary pt-3 pb-2 border-bottom-0">Профиль и уведомления</div>
+        <div class="card-header bg-white fw-bold text-secondary pt-3 pb-2 border-bottom-0">
+            Профиль и уведомления
+        </div>
         <div class="card-body pt-0">
             <div class="d-flex flex-column flex-lg-row align-items-lg-center gap-4 mt-3">
-                
                 <!-- Аватар -->
                 <div class="d-flex align-items-center gap-4 flex-grow-1">
                     <div class="flex-shrink-0">
@@ -77,7 +78,18 @@
                     <div class="flex-grow-1">
                         <form method="post" action="{% url 'users:avatar_upload' %}" enctype="multipart/form-data">
                             {% csrf_token %}
-                            <!-- кнопка загрузки -->
+                            {% if address_form.errors %}
+                                <div class="alert alert-danger">
+                                    <strong>Ошибка при сохранении адреса:</strong>
+                                    <ul class="mb-0">
+                                        {% for field, errors in address_form.errors.items %}
+                                            {% for error in errors %}
+                                                <li>{{ field }}: {{ error }}</li>
+                                            {% endfor %}
+                                        {% endfor %}
+                                    </ul>
+                                </div>
+                            {% endif %}
                             <input type="file" name="avatar" id="id_avatar_input" accept="image/*" class="d-none" required
                                     onchange="document.getElementById('upload-btn-text').textContent = 'Загрузка...'; this.form.submit();">
                             <label for="id_avatar_input" class="btn btn-outline-dark btn-sm fw-semibold text-nowrap mb-0" style="cursor: pointer;">
@@ -89,38 +101,34 @@
                         <form method="post" action="{% url 'users:avatar_upload' %}" class="mt-2">
                             {% csrf_token %}
                             <input type="hidden" name="clear_avatar" value="1">
-                            <button type="submit" class="btn btn-outline-danger btn-sm" title="Удалить аватар">{% bs_icon 'trash' %} Удалить</button>
+                            <button type="submit" class="btn btn-outline-danger btn-sm" title="Удалить аватар">
+                                {% bs_icon 'trash' %} Удалить
+                            </button>
                         </form>
                         {% endif %}
                     </div>
                 </div>
 
-                <!--  Настройки уведомлений -->
+                <!-- Настройки уведомлений -->
                 <div class="flex-shrink-0 border-start-lg ps-lg-4 mt-4 mt-lg-0">
                     <label class="form-label fw-bold text-secondary mb-2" style="font-size: 0.85rem;">Куда присылать коды?</label>
-                    
+
                     <div class="d-flex align-items-center gap-2 mb-2">
                         <span id="label-email" class="toggle-label-text text-dark" style="cursor: pointer;">Почта</span>
-                        
                         <label class="custom-toggle mb-0">
-                            <input type="checkbox" id="telegram-toggle-checkbox" 
+                            <input type="checkbox" id="telegram-toggle-checkbox"
                                 {% if form.notification_method.value == 'telegram' %}checked{% endif %}>
                             <span class="toggle-slider"></span>
                         </label>
-                        
                         <span id="label-telegram" class="toggle-label-text text-muted" style="cursor: pointer;">Telegram</span>
                     </div>
 
-                    <!-- Предупреждение -->
                     <div id="save-warning-text" class="text-danger mb-2 d-none" style="font-size: 0.75rem; line-height: 1.2;">
                         <i>Не забудьте сохранить профиль,<br>если изменили тумблер</i>
                     </div>
 
-                    <!-- Блок Telegram  -->
                     <div id="telegram-id-block" style="display: none;">
-                        {% if request.user.profile.telegram_chat_id %}
-                            <!-- Привязан -->
-                        {% else %}
+                        {% if not request.user.profile.telegram_chat_id %}
                             <a href="{{ telegram_link }}" target="_blank" class="btn btn-sm btn-primary w-100 mb-1" style="background-color: #229ED9; border-color: #229ED9;">
                                 {% bs_icon 'telegram' %} Привязать бота
                             </a>
@@ -146,7 +154,7 @@
                 <div class="accordion-body">
                     <form method="post" id="mainProfileForm">
                         {% csrf_token %}
-                        
+
                         <input type="hidden" name="notification_method" id="hidden-notification_method" value="{{ form.notification_method.value|default:'email' }}">
                         <input type="hidden" name="telegram_chat_id" value="{{ request.user.profile.telegram_chat_id }}">
 
@@ -159,12 +167,14 @@
                         <div class="mb-3 p-3 bg-light rounded border">
                             <label class="form-label fw-semibold">{{ form.email.label }}</label>
                             {{ form.email }}
-                            
+
                             <div class="mt-2 d-flex gap-2 align-items-center">
-                                <button type="button" id="sendEmailOtpBtn" class="btn btn-outline-dark btn-sm">Отправить код на новую почту</button>
+                                <button type="button" id="sendEmailOtpBtn" class="btn btn-outline-dark btn-sm">
+                                    Отправить код на новую почту
+                                </button>
                                 <span id="emailOtpMsg" class="small fw-semibold"></span>
                             </div>
-                            
+
                             <div class="mt-3">
                                 <label class="form-label text-secondary small">{{ form.email_otp.label }}</label>
                                 {{ form.email_otp }}
@@ -179,7 +189,70 @@
                             {% if form.current_password.errors %}<div class="text-danger small">{{ form.current_password.errors.0 }}</div>{% endif %}
                             <div class="form-text text-muted">Пароль обязателен только если вы меняете логин или почту.</div>
                         </div>
+
                         <button type="submit" name="change_profile" class="btn btn-outline-dark px-4">Сохранить профиль</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Адрес доставки по умолчанию -->
+        <div class="accordion-item border-0 border-bottom">
+            <h2 class="accordion-header" id="headingAddress">
+                <button class="accordion-button collapsed fw-semibold" type="button"
+                        data-bs-toggle="collapse" data-bs-target="#collapseAddress">
+                    Адрес доставки по умолчанию
+                </button>
+            </h2>
+            <div id="collapseAddress" class="accordion-collapse collapse" data-bs-parent="#settingsAccordion">
+                <div class="accordion-body">
+                    <form method="post" id="addressForm" novalidate>
+                        {% csrf_token %}
+                        <input type="hidden" name="save_address" value="1">
+
+                        <div class="mb-3 position-relative">
+                            <label class="form-label fw-semibold" for="settings-address-input">
+                                {{ address_form.full_address.label }}
+                            </label>
+                            <div class="input-group">
+                                {{ address_form.full_address }}
+                                <button type="button" class="btn btn-outline-secondary"
+                                        id="clearAddressBtn" title="Очистить">×</button>
+                            </div>
+                            <div id="settings-address-suggestions"
+                                class="list-group position-absolute w-100 shadow"
+                                style="z-index: 1000; max-height: 200px; overflow-y: auto;"></div>
+                            <div class="form-text small">
+                                Начните вводить адрес — выберите из подсказок, чтобы индекс, регион
+                                и город подставились автоматически.
+                            </div>
+                            {{ address_form.postal_code }}
+                            {{ address_form.region }}
+                            {{ address_form.city }}
+                            {{ address_form.geo_lat }}
+                            {{ address_form.geo_lon }}
+                        </div>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label small text-muted">{{ address_form.street.label }}</label>
+                                {{ address_form.street }}
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label small text-muted">{{ address_form.house.label }}</label>
+                                {{ address_form.house }}
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label small text-muted">{{ address_form.block.label }}</label>
+                                {{ address_form.block }}
+                            </div>
+                            <div class="col-md-6 mt-2">
+                                <label class="form-label small text-muted">{{ address_form.flat.label }}</label>
+                                {{ address_form.flat }}
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-outline-dark px-4">Сохранить адрес</button>
                     </form>
                 </div>
             </div>
@@ -206,7 +279,7 @@
                         {% endfor %}
                         <button type="submit" name="change_password" value="1" class="btn btn-outline-dark btn-sm">Обновить пароль</button>
                     </form>
-                    
+
                     <h6 class="fw-bold mb-3 text-secondary">Вариант 2: Не помню старый пароль</h6>
                     <form method="post">
                         {% csrf_token %}
@@ -241,7 +314,7 @@
                         {% csrf_token %}
                         <input type="hidden" name="notification_method" value="{{ request.user.profile.notification_method|default:'email' }}">
                         <input type="hidden" name="telegram_chat_id" value="{{ request.user.profile.telegram_chat_id }}">
-                        
+
                         <h6 class="fw-bold mb-3 mt-2 text-secondary">Мои товары и посты</h6>
                         <div class="row g-3 mb-4">
                             <div class="col-md-6"><label class="form-label small text-muted">{{ form.profile_products_nav.label }}</label>{{ form.profile_products_nav }}</div>
@@ -265,7 +338,7 @@
                 </div>
             </div>
         </div>
-        
+
         <!-- Удаление аккаунта -->
         <div class="accordion-item border-0 border-top border-danger border-2">
             <h2 class="accordion-header" id="headingDelete">
@@ -287,7 +360,6 @@
     </div>
 </div>
 
-<!-- JS -->
 <script>
 document.addEventListener("DOMContentLoaded", function() {
     const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
@@ -316,71 +388,135 @@ document.addEventListener("DOMContentLoaded", function() {
             if (sendPassOtpBtn) sendPassOtpBtn.textContent = 'Отправить код на почту';
         }
 
-        // Синхронизируем скрытые поля во всех формах
         document.querySelectorAll('input[name="notification_method"]').forEach(input => {
             input.value = method;
         });
     }
 
     if (tgCheckbox) {
-        updateToggleUI(); // Запускаем при загрузке, красный текст останется скрытым
-        
-        // Показываем предупреждение ТОЛЬКО при клике на чекбокс
+        updateToggleUI();
         tgCheckbox.addEventListener('change', () => {
             updateToggleUI();
             if (saveWarningText) saveWarningText.classList.remove('d-none');
         });
     }
 
-    // При клике на слова программно кликаем по чекбоксу (change сработает сам)
     if (labelEmail) {
         labelEmail.addEventListener('click', () => {
             tgCheckbox.checked = false;
-            tgCheckbox.dispatchEvent(new Event('change')); 
+            tgCheckbox.dispatchEvent(new Event('change'));
         });
     }
     if (labelTelegram) {
         labelTelegram.addEventListener('click', () => {
             tgCheckbox.checked = true;
-            tgCheckbox.dispatchEvent(new Event('change')); 
+            tgCheckbox.dispatchEvent(new Event('change'));
         });
     }
 
-    // Отправка на новую почту
+    // Отправка кода на новую почту
     document.getElementById('sendEmailOtpBtn')?.addEventListener('click', function() {
         const newEmail = document.querySelector('input[name="email"]').value;
         const msg = document.getElementById('emailOtpMsg');
-        const currentMethod = tgCheckbox.checked ? 'telegram' : 'email'; 
-        
+        const currentMethod = tgCheckbox.checked ? 'telegram' : 'email';
+
         fetch("{% url 'users:send_email_change_otp' %}", {
             method: 'POST',
             headers: {'X-CSRFToken': csrfToken, 'X-Requested-With': 'XMLHttpRequest'},
             body: new URLSearchParams({
                 'new_email': newEmail,
-                'notification_method': currentMethod 
+                'notification_method': currentMethod
             })
         })
         .then(r => r.json()).then(data => {
-            msg.innerHTML = data.status === 'success' ? `<span class="text-success">${data.message}</span>` : `<span class="text-danger">${data.message}</span>`;
+            msg.innerHTML = data.status === 'success'
+                ? `<span class="text-success">${data.message}</span>`
+                : `<span class="text-danger">${data.message}</span>`;
         });
     });
 
     // Отправка кода для сброса пароля
     document.getElementById('sendPassOtpBtn')?.addEventListener('click', function() {
         const msg = document.getElementById('passOtpMsg');
-        const currentMethod = tgCheckbox.checked ? 'telegram' : 'email'; 
-        
+        const currentMethod = tgCheckbox.checked ? 'telegram' : 'email';
+
         fetch("{% url 'users:send_password_reset_otp' %}", {
             method: 'POST',
             headers: {'X-CSRFToken': csrfToken, 'X-Requested-With': 'XMLHttpRequest'},
-            body: new URLSearchParams({
-                'notification_method': currentMethod 
-            })
+            body: new URLSearchParams({'notification_method': currentMethod})
         })
         .then(r => r.json()).then(data => {
-            msg.innerHTML = data.status === 'success' ? `<span class="text-success">${data.message}</span>` : `<span class="text-danger">${data.message}</span>`;
+            msg.innerHTML = data.status === 'success'
+                ? `<span class="text-success">${data.message}</span>`
+                : `<span class="text-danger">${data.message}</span>`;
         });
     });
+
+    // --- DaData для адреса доставки ---
+    const DADATA_API_KEY = "cb8f355eea47a1892a9b35cc939c755847c933ee";
+    const addrInput = document.getElementById('settings-address-input');
+    const addrSuggest = document.getElementById('settings-address-suggestions');
+
+    if (addrInput && addrSuggest) {
+        let timeout;
+        addrInput.addEventListener('input', function () {
+            clearTimeout(timeout);
+            const query = this.value.trim();
+            if (query.length < 3) { addrSuggest.innerHTML = ''; return; }
+
+            timeout = setTimeout(() => {
+                fetch('https://suggestions.dadata.ru/suggestions/api/4_1/rs/suggest/address', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'Authorization': 'Token ' + DADATA_API_KEY
+                    },
+                    body: JSON.stringify({ query, count: 5 })
+                })
+                .then(r => r.json())
+                .then(data => {
+                    addrSuggest.innerHTML = '';
+                    data.suggestions.forEach(s => {
+                        const item = document.createElement('button');
+                        item.type = 'button';
+                        item.className = 'list-group-item list-group-item-action py-2';
+                        item.textContent = s.value;
+                        item.addEventListener('click', () => {
+                            addrInput.value = s.value;
+                            document.getElementById('settings-addr-postal').value = s.data.postal_code || '';
+                            document.getElementById('settings-addr-region').value = s.data.region_with_type || '';
+                            document.getElementById('settings-addr-city').value   = s.data.city_with_type || '';
+                            document.getElementById('settings-addr-street').value = s.data.street_with_type || s.data.settlement_with_type || '';
+                            document.getElementById('settings-addr-house').value  = s.data.house || '';
+                            document.getElementById('settings-addr-block').value  = s.data.block || '';
+                            document.getElementById('settings-addr-flat').value   = s.data.flat || '';
+                            document.getElementById('settings-addr-lat').value    = s.data.geo_lat || '';
+                            document.getElementById('settings-addr-lon').value    = s.data.geo_lon || '';
+                            addrSuggest.innerHTML = '';
+                        });
+                        addrSuggest.appendChild(item);
+                    });
+                })
+                .catch(err => console.error('DaData error:', err));
+            }, 300);
+        });
+
+        document.addEventListener('click', function (e) {
+            if (!addrInput.contains(e.target) && !addrSuggest.contains(e.target)) {
+                addrSuggest.innerHTML = '';
+            }
+        });
+
+        document.getElementById('clearAddressBtn')?.addEventListener('click', function () {
+            addrInput.value = '';
+            ['postal', 'region', 'city', 'street', 'house', 'block', 'flat', 'lat', 'lon']
+                .forEach(k => {
+                    const el = document.getElementById('settings-addr-' + k);
+                    if (el) el.value = '';
+                });
+        });
+    }
 });
 </script>
 

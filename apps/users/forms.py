@@ -4,7 +4,7 @@ from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django_altcha_widget import AltchaField 
 from disposable_email_domains import blocklist as disposable_blocklist
 from django.urls import reverse_lazy
-from .models import Profile
+from .models import Profile, UserAddress
 
 User = get_user_model()
 
@@ -152,3 +152,40 @@ class ProfileSettingsForm(forms.ModelForm):
             profile.user.save()
             profile.save()
         return profile
+
+class UserAddressForm(forms.ModelForm):
+    flat = forms.CharField(
+        required=True, 
+        label="Квартира / Офис",
+        error_messages={'required': 'Пожалуйста, укажите номер квартиры или офиса.'},
+        widget=forms.TextInput(attrs={
+            'class': 'form-control', 
+            'id': 'settings-addr-flat', 
+            'placeholder': 'Квартира / Офис (обязательно)'
+        })
+    )
+
+    class Meta:
+        model = UserAddress
+        fields = ['full_address', 'postal_code', 'region', 'city',
+                    'street', 'house', 'block', 'flat', 'geo_lat', 'geo_lon']
+        widgets = {
+            'full_address': forms.TextInput(attrs={
+                'class': 'form-control', 'id': 'settings-address-input',
+                'autocomplete': 'off', 'placeholder': 'Начните вводить город и улицу...'
+            }),
+            'postal_code': forms.HiddenInput(attrs={'id': 'settings-addr-postal'}),
+            'region':      forms.HiddenInput(attrs={'id': 'settings-addr-region'}),
+            'city':        forms.HiddenInput(attrs={'id': 'settings-addr-city'}),
+            'street':      forms.TextInput(attrs={'class': 'form-control', 'id': 'settings-addr-street', 'placeholder': 'Улица'}),
+            'house':       forms.TextInput(attrs={'class': 'form-control', 'id': 'settings-addr-house', 'placeholder': 'Дом'}),
+            'block':       forms.TextInput(attrs={'class': 'form-control', 'id': 'settings-addr-block', 'placeholder': 'Корпус (необязательно)'}),
+            # flat мы уже переопределили выше
+            'geo_lat':     forms.HiddenInput(attrs={'id': 'settings-addr-lat'}),
+            'geo_lon':     forms.HiddenInput(attrs={'id': 'settings-addr-lon'}),
+        }
+        labels = {
+            'full_address': 'Адрес (город, улица, дом)',
+            'street': 'Улица', 'house': 'Дом',
+            'block': 'Корпус', 'flat': 'Квартира',
+        }

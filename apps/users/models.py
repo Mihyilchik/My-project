@@ -62,6 +62,30 @@ class BlockedIP(models.Model):
     def __str__(self):
         return f"{self.ip_address} ({self.reason})"
 
+class UserAddress(models.Model):
+    profile = models.OneToOneField(
+        Profile, on_delete=models.CASCADE,
+        related_name='default_address', verbose_name="Профиль"
+    )
+    full_address = models.CharField(max_length=500, blank=True, verbose_name="Полный адрес")
+    postal_code = models.CharField(max_length=10, blank=True, verbose_name="Индекс")
+    region = models.CharField(max_length=100, blank=True, verbose_name="Регион")
+    city = models.CharField(max_length=100, blank=True, verbose_name="Город")
+    street = models.CharField(max_length=200, blank=True, verbose_name="Улица")
+    house = models.CharField(max_length=20, blank=True, verbose_name="Дом")
+    block = models.CharField(max_length=20, blank=True, verbose_name="Корпус")
+    flat = models.CharField(max_length=20, blank=True, verbose_name="Квартира")
+    geo_lat = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True, verbose_name="Широта")
+    geo_lon = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True, verbose_name="Долгота")
+    updated_at = models.DateTimeField(auto_now=True, verbose_name="Обновлён")
+
+    class Meta:
+        verbose_name = "Адрес доставки по умолчанию"
+        verbose_name_plural = "Адреса доставки по умолчанию"
+
+    def __str__(self):
+        return f"{self.profile.user.username}: {self.full_address or '—'}"
+
 @receiver(post_save, sender=User)
 def create_user_profile(sender, instance, created, **kwargs):
     if created:
